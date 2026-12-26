@@ -135,22 +135,45 @@
   @media (prefers-reduced-motion: reduce) { #clues .new * { animation: none; } }
 
   /* Guessing */
-  #guessList { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
-  #guessList li { padding: 2px 10px; font-size: 16px; color: #96103f; background: #fde4e6; border-radius: 8px; }
-  #guessList li::before { content: "\2715\00a0" / ""; font-weight: 700; }
+  #guessList { margin: 0 0 14px; padding: 0; list-style: none; }
+  #guessList li {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-bottom: 6px;
+    padding: 6px 12px; font-size: 16px; color: #96103f; background: #fde4e6; border-radius: 8px;
+  }
+  #guessList li span::before { content: "\2715\00a0" / ""; font-weight: 700; }
   label { display: block; margin-bottom: 4px; font-weight: 700; }
   input, select {
     width: 100%; padding: 11px 14px; font: inherit; color: inherit;
     background: #ffffff; border: 2px solid var(--rani); border-radius: 10px;
   }
   input::placeholder { color: var(--muted); opacity: 1; }
-  #matches { max-height: 300px; overflow-y: auto; }
+  #openPicker {
+    display: block; width: 100%; padding: 11px 14px; font: inherit; text-align: left; cursor: pointer;
+    color: var(--muted); background: #ffffff; border: 2px solid var(--rani); border-radius: 10px;
+  }
+  #openPicker.chosen { color: inherit; font-weight: 700; }
+
+  /* The district menu fills the screen, so there is only one thing to scroll */
+  #picker {
+    position: fixed; inset: 0 0 auto; width: 100%; max-width: 480px; height: 100dvh; max-height: none;
+    margin: 0 auto; padding: 0; border: 0; border-radius: 0; text-align: left;
+  }
+  #picker[open] { display: flex; flex-direction: column; }
+  #pickerTop { display: flex; gap: 8px; padding: 12px; background: var(--rani); }
+  #pickerTop input { flex: 1; min-width: 0; border-color: var(--marigold); }
+  #pickerClose { padding: 0 10px; font: inherit; font-weight: 700; color: #ffffff; background: none; border: 0; cursor: pointer; }
+  #pickerNote { margin: 0; padding: 10px 14px 4px; font-size: 16px; color: var(--muted); }
+  #matches { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
+  body:has(#picker[open]) { overflow: hidden; }
   #matches button {
-    display: block; width: 100%; min-height: 48px; padding: 9px 14px;
+    display: block; width: 100%; min-height: 56px; padding: 8px 14px; line-height: 1.3;
     font: inherit; text-align: left; color: inherit; cursor: pointer;
     background: none; border: 0; border-bottom: 1px solid var(--line);
   }
-  #matches button:hover { background: #ffe7b3; }
+  #matches button small { display: block; font-size: 15px; color: var(--muted); }
+  #matches button:active { background: #ffe7b3; }
+  @media (hover: hover) { #matches button:hover { background: #ffe7b3; } }
+  #matches button:disabled { color: var(--muted); text-decoration: line-through; cursor: default; background: none; }
   #message { margin: 10px 0 0; font-weight: 700; color: var(--rani); }
   #message:empty { margin: 0; }
 
@@ -231,6 +254,17 @@
   #calendarDays .lost { color: #ffffff; background: var(--ink); border-color: var(--ink); }
   #calendarDays .open { outline: 3px solid var(--rani); outline-offset: 1px; }
   #calendar .note { margin: 12px 0 0; font-size: 15px; }
+  /* The India map */
+  #mapBox { max-width: 460px; padding: 20px 16px; }
+  #mapBox svg { display: block; width: 100%; max-height: 56vh; }
+  #mapShapes path { fill: #f3e2d8; stroke: #b98f8c; stroke-width: .5; stroke-linejoin: round; cursor: pointer; }
+  #mapShapes path.lit { fill: var(--marigold); stroke: #8c0f41; }
+  #mapShapes path.picked { stroke: var(--ink); stroke-width: 1.6; }
+  #mapDots circle { stroke: #ffffff; stroke-width: .8; pointer-events: none; }
+  #mapDots .won { fill: var(--leaf); }
+  #mapDots .missed { fill: #d3202f; }
+  #mapName { min-height: 27px; margin: 6px 0; font-weight: 700; }
+  #endingMap { margin: 10px 0 0; }
   #pastNotice { margin-bottom: 14px; text-align: center; }
   #pastNotice p { margin: 0; font-weight: 700; }
   #pastNotice .buttons { margin-top: 8px; }
@@ -286,9 +320,9 @@
 
   <div id="guessArea">
     <ul id="guessList" aria-label="Your wrong guesses" hidden></ul>
-    <label for="guessBox">Your guess</label>
-    <input id="guessBox" type="text" autocomplete="off" placeholder="Type a district or state">
-    <div id="matches"></div>
+    <label for="openPicker">Your guess</label>
+    <button type="button" id="openPicker">Choose a district</button>
+    <div class="buttons"><button type="button" id="guessButton" class="main" hidden>Guess</button></div>
   </div>
 
   <p id="message" role="status"></p>
@@ -298,6 +332,7 @@
     <p id="endingScore"></p>
     <p id="endingFact"></p>
     <p id="endingStreak"></p>
+    <p id="endingMap"></p>
   </section>
 
   <div id="shareArea" hidden>
@@ -319,6 +354,31 @@
     </div>
   </section>
   <p id="stateThanks" class="note" role="status"></p>
+
+  <div class="buttons"><button type="button" id="openMap">Your India map</button></div>
+
+  <!-- The India map: states light up when the player solves one of their districts -->
+  <dialog id="mapBox" aria-labelledby="mapTitle">
+    <h2 id="mapTitle">Your India</h2>
+    <p id="mapCount"></p>
+    <svg viewBox="-2 0 276 312" role="img" aria-label="Map of India with your solved states lit up">
+      <g id="mapShapes"></g>
+      <g id="mapDots"></g>
+    </svg>
+    <p id="mapName" role="status"></p>
+    <p class="note" id="mapNote"></p>
+    <div class="buttons"><button type="button" id="mapClose">Close</button></div>
+  </dialog>
+
+  <!-- The district menu -->
+  <dialog id="picker" aria-label="Choose a district">
+    <div id="pickerTop">
+      <input id="guessBox" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="search" aria-label="Type a district or state" placeholder="Type a district or state">
+      <button type="button" id="pickerClose">Close</button>
+    </div>
+    <p id="pickerNote" role="status"></p>
+    <div id="matches"></div>
+  </dialog>
 
   <!-- Calendar of past puzzles -->
   <dialog id="calendar" aria-labelledby="monthName">
@@ -351,50 +411,53 @@
 <footer>
   District list from <a href="https://themapsdaily.com">TheMapsDaily</a>
   (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), edited for this game.<br>
+  Locations and map from the <a href="https://lgdirectory.gov.in">Local Government Directory</a> and NIC Bharatmaps (CC BY 4.0), simplified.<br>
   This game counts plays and results. It doesn't collect names or emails.
 </footer>
 
 <!-- ============ THE DISTRICT LIST ============ -->
 <!-- 791 districts, checked in December 2026. You rarely need to edit this. -->
-<!-- Data: TheMapsDaily (themapsdaily.com), CC BY 4.0, trimmed and lightly edited. -->
+<!-- Names: TheMapsDaily (themapsdaily.com), CC BY 4.0, trimmed and lightly edited. -->
+<!-- The two numbers after each name are the middle of the district: how far north, then how far east.
+     They come from the Local Government Directory map by NIC Bharatmaps, CC BY 4.0. -->
 <script>
 const districtsByState = {
-  "Andaman and Nicobar Islands": ["Nicobars", "North and Middle Andaman", "South Andamans"],
-  "Andhra Pradesh": ["Alluri Sitharama Raju", "Anakapalli", "Ananthapuramu", "Annamayya", "Bapatla", "Chittoor", "Dr. B.R. Ambedkar Konaseema", "East Godavari", "Eluru", "Guntur", "Kakinada", "Krishna", "Kurnool", "Markapuram", "NTR", "Nandyal", "Palnadu", "Parvathipuram Manyam", "Polavaram", "Prakasam", "Sri Potti Sriramulu Nellore", "Sri Sathya Sai", "Srikakulam", "Tirupati", "Visakhapatnam", "Vizianagaram", "West Godavari", "Y.S.R. Kadapa"],
-  "Arunachal Pradesh": ["Anjaw", "Bichom", "Changlang", "Dibang Valley", "East Kameng", "East Siang", "Kamle", "Keyi Panyor", "Kra Daadi", "Kurung Kumey", "Leparada", "Lohit", "Longding", "Lower Dibang Valley", "Lower Siang", "Lower Subansiri", "Namsai", "Pakke Kessang", "Papum Pare", "Shi Yomi", "Siang", "Tawang", "Tirap", "Upper Siang", "Upper Subansiri", "West Kameng", "West Siang"],
-  "Assam": ["Bajali", "Baksa", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", "Darrang", "Dhemaji", "Dhubri", "Dibrugarh", "Dima Hasao", "Goalpara", "Golaghat", "Hailakandi", "Hojai", "Jorhat", "Kamrup", "Kamrup Metro", "Karbi Anglong", "Kokrajhar", "Lakhimpur", "Majuli", "Marigaon", "Nagaon", "Nalbari", "Sivasagar", "Sonitpur", "South Salmara Mancachar", "Sribhumi", "Tamulpur", "Tinsukia", "Udalguri", "West Karbi Anglong"],
-  "Bihar": ["Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga", "Gaya Ji", "Gopalganj", "Jamui", "Jehanabad", "Kaimur (Bhabua)", "Katihar", "Khagaria", "Kishanganj", "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada", "Pashchim Champaran", "Patna", "Purbi Champaran", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran", "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali"],
-  "Chandigarh": ["Chandigarh"],
-  "Chhattisgarh": ["Balod", "Balodabazar-Bhatapara", "Balrampur-Ramanujganj", "Bastar", "Bemetara", "Bijapur", "Bilaspur", "Dakshin Bastar Dantewada", "Dhamtari", "Durg", "Gariyaband", "Gaurela-Pendra-Marwahi", "Janjgir-Champa", "Jashpur", "Kabeerdham", "Khairagarh-Chhuikhadan-Gandai", "Kondagaon", "Korba", "Korea", "Mahasamund", "Manendragarh-Chirmiri-Bharatpur", "Mohla-Manpur-Ambagarh Chouki", "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sakti", "Sarangarh-Bilaigarh", "Sukma", "Surajpur", "Surguja", "Uttar Bastar Kanker"],
-  "Dadra and Nagar Haveli and Daman and Diu": ["Dadra and Nagar Haveli", "Daman", "Diu"],
-  "Delhi": ["Central Delhi", "Central North Delhi", "East Delhi", "New Delhi", "North Delhi", "North East Delhi", "North West Delhi", "Old Delhi", "Outer North Delhi", "South Delhi", "South East Delhi", "South West Delhi", "West Delhi"],
-  "Goa": ["Kushavati", "North Goa", "South Goa"],
-  "Gujarat": ["Ahmedabad", "Amreli", "Anand", "Arvalli", "Banas Kantha", "Bharuch", "Bhavnagar", "Botad", "Chhotaudepur", "Dahod", "Dangs", "Devbhumi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar", "Junagadh", "Kachchh", "Kheda", "Mahesana", "Mahisagar", "Morbi", "Narmada", "Navsari", "Panch Mahals", "Patan", "Porbandar", "Rajkot", "Sabar Kantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad", "Vav-Tharad"],
-  "Haryana": ["Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hansi", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula", "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"],
-  "Himachal Pradesh": ["Bilaspur", "Chamba", "Hamirpur", "Kangra", "Kinnaur", "Kullu", "Lahaul and Spiti", "Mandi", "Shimla", "Sirmaur", "Solan", "Una"],
-  "Jammu and Kashmir": ["Anantnag", "Bandipora", "Baramulla", "Budgam", "Doda", "Ganderbal", "Jammu", "Kathua", "Kishtwar", "Kulgam", "Kupwara", "Poonch", "Pulwama", "Rajouri", "Ramban", "Reasi", "Samba", "Shopian", "Srinagar", "Udhampur"],
-  "Jharkhand": ["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "East Singhbhum", "Garhwa", "Giridih", "Godda", "Gumla", "Hazaribagh", "Jamtara", "Khunti", "Koderma", "Latehar", "Lohardaga", "Pakur", "Palamu", "Ramgarh", "Ranchi", "Sahebganj", "Saraikela Kharsawan", "Simdega", "West Singhbhum"],
-  "Karnataka": ["Bagalkote", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru South", "Bengaluru Urban", "Bidar", "Chamarajanagar", "Chikkaballapura", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru", "Raichur", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayanagara", "Vijayapura", "Yadgir"],
-  "Keralam": ["Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode", "Malappuram", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur", "Wayanad"],
-  "Ladakh": ["Changthang", "Drass", "Kargil", "Leh", "Nubra", "Sham", "Zanskar"],
-  "Lakshadweep": ["Lakshadweep"],
-  "Madhya Pradesh": ["Agar-Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal", "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna", "Gwalior", "Harda", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa (East Nimar)", "Khargone (West Nimar)", "Maihar", "Mandla", "Mandsaur", "Mauganj", "Morena", "Narmadapuram", "Narsimhapur", "Neemuch", "Niwari", "Pandhurna", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa", "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi", "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha"],
-  "Maharashtra": ["Ahilyanagar", "Akola", "Amravati", "Beed", "Bhandara", "Buldhana", "Chandrapur", "Chhatrapati Sambhajinagar", "Dharashiv", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"],
-  "Manipur": ["Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Jiribam", "Kakching", "Kamjong", "Kangpokpi", "Noney", "Pherzawl", "Senapati", "Tamenglong", "Tengnoupal", "Thoubal", "Ukhrul"],
-  "Meghalaya": ["East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "Eastern West Khasi Hills", "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", "South West Khasi Hills", "West Garo Hills", "West Jaintia Hills", "West Khasi Hills"],
-  "Mizoram": ["Aizawl", "Champhai", "Hnahthial", "Khawzawl", "Kolasib", "Lawngtlai", "Lunglei", "Mamit", "Saitual", "Serchhip", "Siaha"],
-  "Nagaland": ["Chumoukedima", "Dimapur", "Kiphire", "Kohima", "Longleng", "Meluri", "Mokokchung", "Mon", "Niuland", "Noklak", "Peren", "Phek", "Shamator", "Tseminyu", "Tuensang", "Wokha", "Zunheboto"],
-  "Odisha": ["Anugola", "Balangir", "Baleshwar", "Baragada", "Bhadrak", "Boudh", "Debagada", "Dhenkanal", "Gajapati", "Ganjam", "Jagatsinghapur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamala", "Kataka", "Kendrapada", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbhanj", "Nabarangpur", "Nayagada", "Nuapada", "Puri", "Rayagada", "Sambalpur", "Subarnapur", "Sundaragada"],
-  "Puducherry": ["Karaikal", "Mahe", "Puducherry", "Yanam"],
-  "Punjab": ["Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Ferozepur", "Gurdaspur", "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Malerkotla", "Mansa", "Moga", "Pathankot", "Patiala", "Rupnagar", "Sahibzada Ajit Singh Nagar", "Sangrur", "Shahid Bhagat Singh Nagar", "Sri Muktsar Sahib", "Tarn Taran"],
-  "Rajasthan": ["Ajmer", "Alwar", "Balotra", "Banswara", "Baran", "Barmer", "Beawar", "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Deeg", "Dholpur", "Didwana-Kuchaman", "Dungarpur", "Ganganagar", "Hanumangarh", "Jaipur", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Karauli", "Khairthal-Tijara", "Kota", "Kotputli-Behror", "Nagaur", "Pali", "Phalodi", "Pratapgarh", "Rajsamand", "Salumbar", "Sawai Madhopur", "Sikar", "Sirohi", "Tonk", "Udaipur"],
-  "Sikkim": ["Gangtok", "Gyalshing", "Mangan", "Namchi", "Pakyong", "Soreng"],
-  "Tamil Nadu": ["Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kancheepuram", "Kanniyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai", "Nagapattinam", "Namakkal", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "The Nilgiris", "Theni", "Thiruvallur", "Thiruvarur", "Thoothukkudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvannamalai", "Vellore", "Viluppuram", "Virudhunagar"],
-  "Telangana": ["Adilabad", "Bhadradri Kothagudem", "Hanumakonda", "Hyderabad", "Jagitial", "Jangoan", "Jayashankar Bhupalapally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam", "Kumuram Bheem Asifabad", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Ranga Reddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal", "Yadadri Bhuvanagiri"],
-  "Tripura": ["Dhalai", "Gomati", "Khowai", "North Tripura", "Sepahijala", "South Tripura", "Unakoti", "West Tripura"],
-  "Uttar Pradesh": ["Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Bara Banki", "Bareilly", "Basti", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow", "Mahoba", "Mahrajganj", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "Prayagraj", "Rae Bareli", "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Sant Ravidas Nagar", "Shahjahanpur", "Shamli", "Shrawasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"],
-  "Uttarakhand": ["Almora", "Bageshwar", "Chamoli", "Champawat", "Dehradun", "Haridwar", "Nainital", "Pauri Garhwal", "Pithoragarh", "Rudraprayag", "Tehri Garhwal", "Udham Singh Nagar", "Uttarkashi"],
-  "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
+  "Andaman and Nicobar Islands": {"Nicobars": [7.0, 93.82], "North and Middle Andaman": [12.84, 92.87], "South Andamans": [11.52, 92.65]},
+  "Andhra Pradesh": {"Alluri Sitharama Raju": [18.05, 82.54], "Anakapalli": [17.66, 82.8], "Ananthapuramu": [14.78, 77.41], "Annamayya": [13.92, 78.83], "Bapatla": [15.94, 80.37], "Chittoor": [13.23, 78.9], "Dr. B.R. Ambedkar Konaseema": [16.65, 81.98], "East Godavari": [17.04, 81.72], "Eluru": [16.97, 81.19], "Guntur": [16.28, 80.47], "Kakinada": [17.16, 82.25], "Krishna": [16.27, 80.99], "Kurnool": [15.6, 77.54], "Markapuram": [15.62, 79.21], "NTR": [16.82, 80.25], "Nandyal": [15.48, 78.38], "Palnadu": [16.36, 79.81], "Parvathipuram Manyam": [18.75, 83.49], "Polavaram": [17.61, 81.69], "Prakasam": [15.59, 79.82], "Sri Potti Sriramulu Nellore": [14.69, 79.69], "Sri Sathya Sai": [14.14, 77.76], "Srikakulam": [18.58, 84.12], "Tirupati": [13.75, 79.72], "Visakhapatnam": [17.82, 83.29], "Vizianagaram": [18.28, 83.41], "West Godavari": [16.59, 81.59], "Y.S.R. Kadapa": [14.66, 78.65]},
+  "Arunachal Pradesh": {"Anjaw": [28.07, 96.85], "Bichom": [27.32, 92.86], "Changlang": [27.36, 96.33], "Dibang Valley": [28.87, 95.91], "East Kameng": [27.62, 92.92], "East Siang": [28.05, 95.35], "Kamle": [27.71, 94.09], "Keyi Panyor": [27.5, 93.72], "Kra Daadi": [27.99, 93.7], "Kurung Kumey": [28.0, 93.21], "Leparada": [27.93, 94.72], "Lohit": [27.92, 96.3], "Longding": [26.86, 95.33], "Lower Dibang Valley": [28.26, 95.82], "Lower Siang": [27.78, 94.69], "Lower Subansiri": [27.62, 93.87], "Namsai": [27.69, 96.02], "Pakke Kessang": [27.11, 93.03], "Papum Pare": [27.27, 93.6], "Shi Yomi": [28.68, 94.26], "Siang": [28.42, 94.82], "Tawang": [27.66, 91.97], "Tirap": [27.03, 95.53], "Upper Siang": [28.83, 94.92], "Upper Subansiri": [28.29, 93.93], "West Kameng": [27.29, 92.39], "West Siang": [28.19, 94.62]},
+  "Assam": {"Bajali": [26.51, 91.15], "Baksa": [26.67, 91.2], "Barpeta": [26.3, 90.97], "Biswanath": [26.81, 93.31], "Bongaigaon": [26.36, 90.62], "Cachar": [24.81, 92.85], "Charaideo": [27.07, 95.06], "Chirang": [26.66, 90.6], "Darrang": [26.44, 92.03], "Dhemaji": [27.59, 94.77], "Dhubri": [26.13, 90.13], "Dibrugarh": [27.37, 95.05], "Dima Hasao": [25.38, 93.03], "Goalpara": [26.05, 90.61], "Golaghat": [26.45, 93.83], "Hailakandi": [24.5, 92.59], "Hojai": [25.98, 92.98], "Jorhat": [26.71, 94.26], "Kamrup": [26.1, 91.41], "Kamrup Metro": [26.13, 91.88], "Karbi Anglong": [26.16, 93.4], "Kokrajhar": [26.49, 90.12], "Lakhimpur": [27.17, 94.14], "Majuli": [26.96, 94.2], "Marigaon": [26.28, 92.28], "Nagaon": [26.36, 92.75], "Nalbari": [26.37, 91.38], "Sivasagar": [26.97, 94.66], "Sonitpur": [26.76, 92.65], "South Salmara Mancachar": [25.76, 89.89], "Sribhumi": [24.58, 92.38], "Tamulpur": [26.65, 91.62], "Tinsukia": [27.58, 95.62], "Udalguri": [26.72, 92.03], "West Karbi Anglong": [25.85, 92.53]},
+  "Bihar": {"Araria": [26.2, 87.36], "Arwal": [25.16, 84.68], "Aurangabad": [24.79, 84.41], "Banka": [24.85, 86.84], "Begusarai": [25.5, 86.13], "Bhagalpur": [25.27, 87.08], "Bhojpur": [25.47, 84.54], "Buxar": [25.49, 84.1], "Darbhanga": [26.08, 86.05], "Gaya Ji": [24.7, 84.93], "Gopalganj": [26.44, 84.37], "Jamui": [24.78, 86.29], "Jehanabad": [25.16, 85.02], "Kaimur (Bhabua)": [24.99, 83.6], "Katihar": [25.55, 87.64], "Khagaria": [25.51, 86.6], "Kishanganj": [26.3, 87.94], "Lakhisarai": [25.16, 86.14], "Madhepura": [25.82, 86.9], "Madhubani": [26.4, 86.22], "Munger": [25.21, 86.53], "Muzaffarpur": [26.15, 85.33], "Nalanda": [25.22, 85.45], "Nawada": [24.81, 85.59], "Pashchim Champaran": [27.08, 84.34], "Patna": [25.46, 85.22], "Purbi Champaran": [26.62, 84.92], "Purnia": [25.82, 87.41], "Rohtas": [24.98, 84.02], "Saharsa": [25.81, 86.59], "Samastipur": [25.77, 85.87], "Saran": [25.91, 84.82], "Sheikhpura": [25.12, 85.84], "Sheohar": [26.5, 85.3], "Sitamarhi": [26.59, 85.55], "Siwan": [26.16, 84.39], "Supaul": [26.25, 86.81], "Vaishali": [25.76, 85.37]},
+  "Chandigarh": {"Chandigarh": [30.73, 76.78]},
+  "Chhattisgarh": {"Balod": [20.74, 81.19], "Balodabazar-Bhatapara": [21.58, 82.24], "Balrampur-Ramanujganj": [23.59, 83.5], "Bastar": [19.11, 81.87], "Bemetara": [21.71, 81.52], "Bijapur": [18.86, 80.8], "Bilaspur": [22.18, 82.12], "Dakshin Bastar Dantewada": [18.8, 81.39], "Dhamtari": [20.56, 81.81], "Durg": [21.22, 81.38], "Gariyaband": [20.45, 82.24], "Gaurela-Pendra-Marwahi": [22.8, 82.0], "Janjgir-Champa": [21.96, 82.56], "Jashpur": [22.8, 83.86], "Kabeerdham": [22.09, 81.22], "Khairagarh-Chhuikhadan-Gandai": [21.53, 80.94], "Kondagaon": [19.75, 81.66], "Korba": [22.53, 82.61], "Korea": [23.47, 82.5], "Mahasamund": [21.21, 82.61], "Manendragarh-Chirmiri-Bharatpur": [23.47, 82.11], "Mohla-Manpur-Ambagarh Chouki": [20.51, 80.71], "Mungeli": [22.24, 81.73], "Narayanpur": [19.57, 81.09], "Raigarh": [22.23, 83.34], "Raipur": [21.29, 81.82], "Rajnandgaon": [21.09, 80.82], "Sakti": [21.89, 82.97], "Sarangarh-Bilaigarh": [21.58, 83.06], "Sukma": [18.28, 81.38], "Surajpur": [23.4, 82.88], "Surguja": [22.93, 83.23], "Uttar Bastar Kanker": [20.14, 81.12]},
+  "Dadra and Nagar Haveli and Daman and Diu": {"Dadra and Nagar Haveli": [20.2, 73.01], "Daman": [20.41, 72.86], "Diu": [20.72, 70.94]},
+  "Delhi": {"Central Delhi": [28.65, 77.16], "Central North Delhi": [28.69, 77.15], "East Delhi": [28.63, 77.29], "New Delhi": [28.6, 77.16], "North Delhi": [28.74, 77.19], "North East Delhi": [28.71, 77.27], "North West Delhi": [28.71, 77.09], "Old Delhi": [28.66, 77.21], "Outer North Delhi": [28.78, 77.06], "South Delhi": [28.49, 77.18], "South East Delhi": [28.55, 77.27], "South West Delhi": [28.57, 76.98], "West Delhi": [28.64, 77.07]},
+  "Goa": {"Kushavati": [15.18, 74.16], "North Goa": [15.58, 73.97], "South Goa": [15.34, 73.98]},
+  "Gujarat": {"Ahmedabad": [22.76, 72.24], "Amreli": [21.43, 71.24], "Anand": [22.43, 72.75], "Arvalli": [23.46, 73.33], "Banas Kantha": [24.25, 72.33], "Bharuch": [21.78, 72.94], "Bhavnagar": [21.57, 71.89], "Botad": [22.11, 71.68], "Chhotaudepur": [22.22, 73.87], "Dahod": [22.86, 74.11], "Dangs": [20.8, 73.7], "Devbhumi Dwarka": [22.12, 69.46], "Gandhinagar": [23.26, 72.69], "Gir Somnath": [20.9, 70.75], "Jamnagar": [22.28, 70.2], "Junagadh": [21.32, 70.48], "Kachchh": [23.65, 69.94], "Kheda": [22.84, 72.95], "Mahesana": [23.61, 72.47], "Mahisagar": [23.19, 73.65], "Morbi": [22.83, 70.9], "Narmada": [21.74, 73.64], "Navsari": [20.82, 73.09], "Panch Mahals": [22.72, 73.63], "Patan": [23.77, 71.76], "Porbandar": [21.65, 69.78], "Rajkot": [22.03, 70.74], "Sabar Kantha": [23.8, 73.04], "Surat": [21.27, 73.07], "Surendranagar": [22.77, 71.59], "Tapi": [21.19, 73.63], "Vadodara": [22.25, 73.24], "Valsad": [20.42, 73.12], "Vav-Tharad": [24.33, 71.61]},
+  "Haryana": {"Ambala": [30.33, 76.94], "Bhiwani": [28.78, 75.89], "Charkhi Dadri": [28.58, 76.15], "Faridabad": [28.35, 77.34], "Fatehabad": [29.57, 75.58], "Gurugram": [28.37, 76.94], "Hansi": [29.17, 76.07], "Hisar": [29.23, 75.7], "Jhajjar": [28.6, 76.65], "Jind": [29.44, 76.3], "Kaithal": [29.81, 76.41], "Karnal": [29.69, 76.89], "Kurukshetra": [30.04, 76.78], "Mahendragarh": [28.17, 76.14], "Nuh": [27.99, 77.05], "Palwal": [28.06, 77.33], "Panchkula": [30.69, 76.98], "Panipat": [29.34, 76.93], "Rewari": [28.24, 76.54], "Rohtak": [28.91, 76.53], "Sirsa": [29.62, 74.9], "Sonipat": [29.06, 76.87], "Yamunanagar": [30.23, 77.3]},
+  "Himachal Pradesh": {"Bilaspur": [31.37, 76.67], "Chamba": [32.67, 76.35], "Hamirpur": [31.67, 76.53], "Kangra": [32.11, 76.32], "Kinnaur": [31.6, 78.41], "Kullu": [31.9, 77.4], "Lahaul and Spiti": [32.48, 77.62], "Mandi": [31.64, 76.99], "Shimla": [31.2, 77.63], "Sirmaur": [30.67, 77.43], "Solan": [31.05, 76.91], "Una": [31.58, 76.21]},
+  "Jammu and Kashmir": {"Anantnag": [33.83, 75.32], "Bandipora": [34.59, 74.88], "Baramulla": [34.16, 74.3], "Budgam": [33.92, 74.63], "Doda": [33.09, 75.71], "Ganderbal": [34.26, 75.03], "Jammu": [32.8, 74.75], "Kathua": [32.57, 75.58], "Kishtwar": [33.55, 75.97], "Kulgam": [33.61, 74.86], "Kupwara": [34.52, 74.21], "Poonch": [33.78, 74.02], "Pulwama": [33.94, 75.02], "Rajouri": [33.28, 74.38], "Ramban": [33.31, 75.19], "Reasi": [33.24, 74.83], "Samba": [32.58, 75.09], "Shopian": [33.74, 74.82], "Srinagar": [34.11, 74.82], "Udhampur": [32.9, 75.3]},
+  "Jharkhand": {"Bokaro": [23.69, 86.0], "Chatra": [24.16, 84.89], "Deoghar": [24.33, 86.74], "Dhanbad": [23.83, 86.47], "Dumka": [24.32, 87.27], "East Singhbhum": [22.58, 86.45], "Garhwa": [24.1, 83.7], "Giridih": [24.29, 86.11], "Godda": [24.86, 87.31], "Gumla": [23.1, 84.53], "Hazaribagh": [24.06, 85.43], "Jamtara": [23.98, 86.91], "Khunti": [22.99, 85.26], "Koderma": [24.5, 85.67], "Latehar": [23.72, 84.44], "Lohardaga": [23.48, 84.67], "Pakur": [24.56, 87.66], "Palamu": [24.2, 84.17], "Ramgarh": [23.63, 85.56], "Ranchi": [23.33, 85.38], "Sahebganj": [25.01, 87.68], "Saraikela Kharsawan": [22.85, 85.95], "Simdega": [22.58, 84.56], "West Singhbhum": [22.42, 85.52]},
+  "Karnataka": {"Bagalkote": [16.22, 75.62], "Ballari": [15.27, 76.81], "Belagavi": [16.12, 74.82], "Bengaluru Rural": [13.23, 77.57], "Bengaluru South": [12.68, 77.34], "Bengaluru Urban": [12.95, 77.59], "Bidar": [17.95, 77.23], "Chamarajanagar": [11.96, 77.1], "Chikkaballapura": [13.58, 77.84], "Chikkamagaluru": [13.45, 75.69], "Chitradurga": [14.17, 76.52], "Dakshina Kannada": [12.85, 75.25], "Davanagere": [14.31, 75.95], "Dharwad": [15.39, 75.15], "Gadag": [15.43, 75.67], "Hassan": [13.0, 76.11], "Haveri": [14.74, 75.42], "Kalaburagi": [17.26, 76.87], "Kodagu": [12.33, 75.8], "Kolar": [13.14, 78.22], "Koppal": [15.56, 76.22], "Mandya": [12.61, 76.8], "Mysuru": [12.21, 76.44], "Raichur": [16.09, 76.89], "Shivamogga": [14.04, 75.22], "Tumakuru": [13.52, 76.95], "Udupi": [13.5, 74.87], "Uttara Kannada": [14.79, 74.62], "Vijayanagara": [14.89, 76.19], "Vijayapura": [16.79, 75.95], "Yadgir": [16.63, 76.91]},
+  "Keralam": {"Alappuzha": [9.43, 76.45], "Ernakulam": [10.08, 76.55], "Idukki": [9.84, 77.06], "Kannur": [12.0, 75.52], "Kasaragod": [12.46, 75.15], "Kollam": [8.96, 76.87], "Kottayam": [9.64, 76.65], "Kozhikode": [11.49, 75.83], "Malappuram": [11.13, 76.15], "Palakkad": [10.8, 76.56], "Pathanamthitta": [9.28, 76.93], "Thiruvananthapuram": [8.61, 77.01], "Thrissur": [10.47, 76.31], "Wayanad": [11.71, 76.1]},
+  "Ladakh": {"Changthang": [33.2, 78.65], "Drass": [34.43, 75.76], "Kargil": [34.56, 76.13], "Leh": [34.16, 77.58], "Nubra": [34.54, 77.56], "Sham": [34.32, 76.88], "Zanskar": [33.47, 76.88]},
+  "Lakshadweep": {"Lakshadweep": [10.81, 73.68]},
+  "Madhya Pradesh": {"Agar-Malwa": [23.83, 76.07], "Alirajpur": [22.31, 74.36], "Anuppur": [23.06, 81.68], "Ashoknagar": [24.61, 77.88], "Balaghat": [21.88, 80.36], "Barwani": [21.79, 75.02], "Betul": [21.88, 77.87], "Bhind": [26.42, 78.72], "Bhopal": [23.47, 77.39], "Burhanpur": [21.37, 76.37], "Chhatarpur": [24.8, 79.67], "Chhindwara": [22.22, 78.89], "Damoh": [23.81, 79.53], "Datia": [25.78, 78.58], "Dewas": [22.74, 76.46], "Dhar": [22.5, 75.1], "Dindori": [22.89, 81.05], "Guna": [24.56, 77.2], "Gwalior": [26.04, 78.15], "Harda": [22.23, 77.12], "Indore": [22.71, 75.78], "Jabalpur": [23.23, 79.98], "Jhabua": [22.89, 74.67], "Katni": [23.75, 80.4], "Khandwa (East Nimar)": [21.94, 76.57], "Khargone (West Nimar)": [21.92, 75.77], "Maihar": [24.23, 80.96], "Mandla": [22.64, 80.51], "Mandsaur": [24.2, 75.41], "Mauganj": [24.7, 81.92], "Morena": [26.41, 77.87], "Narmadapuram": [22.59, 77.99], "Narsimhapur": [22.94, 79.09], "Neemuch": [24.59, 75.14], "Niwari": [25.28, 78.75], "Pandhurna": [21.67, 78.67], "Panna": [24.42, 80.19], "Raisen": [23.22, 78.12], "Rajgarh": [23.86, 76.73], "Ratlam": [23.5, 75.09], "Rewa": [24.78, 81.45], "Sagar": [23.85, 78.76], "Satna": [24.67, 80.77], "Sehore": [22.99, 77.13], "Seoni": [22.32, 79.69], "Shahdol": [23.63, 81.47], "Shajapur": [23.38, 76.56], "Sheopur": [25.75, 77.01], "Shivpuri": [25.36, 77.79], "Sidhi": [24.22, 81.83], "Singrauli": [24.22, 82.42], "Tikamgarh": [24.88, 79.02], "Ujjain": [23.33, 75.67], "Umaria": [23.56, 80.97], "Vidisha": [23.89, 77.81]},
+  "Maharashtra": {"Ahilyanagar": [19.21, 74.68], "Akola": [20.75, 77.06], "Amravati": [21.19, 77.57], "Beed": [18.95, 75.84], "Bhandara": [21.12, 79.76], "Buldhana": [20.51, 76.41], "Chandrapur": [20.12, 79.44], "Chhatrapati Sambhajinagar": [20.03, 75.28], "Dharashiv": [18.19, 76.04], "Dhule": [21.11, 74.6], "Gadchiroli": [19.79, 80.24], "Gondia": [21.17, 80.22], "Hingoli": [19.64, 77.1], "Jalgaon": [20.93, 75.49], "Jalna": [19.81, 75.98], "Kolhapur": [16.47, 74.16], "Latur": [18.37, 76.76], "Mumbai City": [18.99, 72.84], "Mumbai Suburban": [19.13, 72.88], "Nagpur": [21.18, 79.09], "Nanded": [19.11, 77.62], "Nandurbar": [21.55, 74.22], "Nashik": [20.26, 74.07], "Palghar": [19.79, 73.01], "Parbhani": [19.27, 76.69], "Pune": [18.57, 74.07], "Raigad": [18.51, 73.22], "Ratnagiri": [17.27, 73.45], "Sangli": [17.11, 74.77], "Satara": [17.67, 74.17], "Sindhudurg": [16.13, 73.74], "Solapur": [17.79, 75.48], "Thane": [19.36, 73.32], "Wardha": [20.8, 78.59], "Washim": [20.23, 77.22], "Yavatmal": [20.08, 78.16]},
+  "Manipur": {"Bishnupur": [24.54, 93.8], "Chandel": [24.14, 94.01], "Churachandpur": [24.28, 93.61], "Imphal East": [24.83, 94.01], "Imphal West": [24.78, 93.87], "Jiribam": [24.7, 93.13], "Kakching": [24.44, 93.92], "Kamjong": [24.81, 94.43], "Kangpokpi": [24.99, 93.94], "Noney": [24.68, 93.46], "Pherzawl": [24.32, 93.22], "Senapati": [25.4, 94.12], "Tamenglong": [25.05, 93.55], "Tengnoupal": [24.41, 94.23], "Thoubal": [24.61, 94.01], "Ukhrul": [25.21, 94.42]},
+  "Meghalaya": {"East Garo Hills": [25.62, 90.63], "East Jaintia Hills": [25.26, 92.47], "East Khasi Hills": [25.39, 91.8], "Eastern West Khasi Hills": [25.63, 91.57], "North Garo Hills": [25.85, 90.66], "Ri Bhoi": [25.87, 91.88], "South Garo Hills": [25.3, 90.59], "South West Garo Hills": [25.44, 89.99], "South West Khasi Hills": [25.31, 91.24], "West Garo Hills": [25.64, 90.19], "West Jaintia Hills": [25.48, 92.29], "West Khasi Hills": [25.58, 91.1]},
+  "Mizoram": {"Aizawl": [23.81, 92.85], "Champhai": [23.2, 93.27], "Hnahthial": [22.94, 92.98], "Khawzawl": [23.48, 93.16], "Kolasib": [24.16, 92.73], "Lawngtlai": [22.44, 92.77], "Lunglei": [22.98, 92.65], "Mamit": [23.75, 92.46], "Saitual": [23.9, 93.16], "Serchhip": [23.31, 92.94], "Siaha": [22.29, 93.0]},
+  "Nagaland": {"Chumoukedima": [25.76, 93.79], "Dimapur": [25.9, 93.75], "Kiphire": [25.84, 94.82], "Kohima": [25.71, 94.09], "Longleng": [26.56, 94.8], "Meluri": [25.64, 94.67], "Mokokchung": [26.47, 94.53], "Mon": [26.68, 95.02], "Niuland": [25.85, 93.91], "Noklak": [26.11, 95.03], "Peren": [25.5, 93.61], "Phek": [25.66, 94.34], "Shamator": [26.14, 94.95], "Tseminyu": [25.94, 94.16], "Tuensang": [26.22, 94.77], "Wokha": [26.19, 94.19], "Zunheboto": [25.99, 94.48]},
+  "Odisha": {"Anugola": [20.99, 84.91], "Balangir": [20.59, 83.17], "Baleshwar": [21.49, 86.91], "Baragada": [21.22, 83.35], "Bhadrak": [20.98, 86.63], "Boudh": [20.64, 84.17], "Debagada": [21.47, 84.79], "Dhenkanal": [20.83, 85.52], "Gajapati": [19.18, 84.16], "Ganjam": [19.62, 84.67], "Jagatsinghapur": [20.22, 86.34], "Jajpur": [20.86, 86.15], "Jharsuguda": [21.81, 83.95], "Kalahandi": [19.87, 83.11], "Kandhamala": [20.13, 84.05], "Kataka": [20.45, 85.7], "Kendrapada": [20.55, 86.61], "Kendujhar": [21.54, 85.7], "Khordha": [20.09, 85.51], "Koraput": [18.81, 82.72], "Malkangiri": [18.26, 81.95], "Mayurbhanj": [21.9, 86.41], "Nabarangpur": [19.58, 82.33], "Nayagada": [20.21, 85.0], "Nuapada": [20.47, 82.58], "Puri": [19.88, 85.73], "Rayagada": [19.36, 83.51], "Sambalpur": [21.45, 84.27], "Subarnapur": [20.93, 83.82], "Sundaragada": [22.06, 83.94]},
+  "Puducherry": {"Karaikal": [10.93, 79.8], "Mahe": [11.7, 75.53], "Puducherry": [11.92, 79.79], "Yanam": [16.73, 82.21]},
+  "Punjab": {"Amritsar": [31.71, 74.9], "Barnala": [30.39, 75.5], "Bathinda": [30.18, 75.04], "Faridkot": [30.61, 74.78], "Fatehgarh Sahib": [30.64, 76.37], "Fazilka": [30.28, 74.16], "Ferozepur": [30.91, 74.7], "Gurdaspur": [31.92, 75.29], "Hoshiarpur": [31.63, 75.86], "Jalandhar": [31.21, 75.57], "Kapurthala": [31.35, 75.4], "Ludhiana": [30.81, 75.83], "Malerkotla": [30.54, 75.89], "Mansa": [29.91, 75.44], "Moga": [30.76, 75.17], "Pathankot": [32.3, 75.62], "Patiala": [30.28, 76.35], "Rupnagar": [31.06, 76.49], "Sahibzada Ajit Singh Nagar": [30.68, 76.74], "Sangrur": [30.14, 75.86], "Shahid Bhagat Singh Nagar": [31.11, 76.15], "Sri Muktsar Sahib": [30.3, 74.54], "Tarn Taran": [31.34, 74.84]},
+  "Rajasthan": {"Ajmer": [26.28, 74.86], "Alwar": [27.38, 76.64], "Balotra": [25.87, 72.13], "Banswara": [23.48, 74.36], "Baran": [25.0, 76.75], "Barmer": [25.66, 71.11], "Beawar": [26.1, 74.19], "Bharatpur": [27.05, 77.32], "Bhilwara": [25.47, 74.74], "Bikaner": [28.18, 73.17], "Bundi": [25.49, 75.79], "Chittorgarh": [24.82, 74.78], "Churu": [28.35, 74.7], "Dausa": [26.86, 76.51], "Deeg": [27.51, 77.22], "Dholpur": [26.68, 77.7], "Didwana-Kuchaman": [27.19, 74.67], "Dungarpur": [23.73, 73.85], "Ganganagar": [29.4, 73.57], "Hanumangarh": [29.27, 74.56], "Jaipur": [26.9, 75.67], "Jaisalmer": [27.08, 70.9], "Jalore": [25.1, 72.21], "Jhalawar": [24.34, 76.19], "Jhunjhunu": [28.09, 75.55], "Jodhpur": [26.45, 73.01], "Karauli": [26.52, 76.96], "Khairthal-Tijara": [27.92, 76.71], "Kota": [25.11, 76.11], "Kotputli-Behror": [27.7, 76.24], "Nagaur": [26.99, 73.87], "Pali": [25.58, 73.38], "Phalodi": [27.17, 72.48], "Pratapgarh": [24.03, 74.65], "Rajsamand": [25.23, 73.89], "Salumbar": [24.2, 74.02], "Sawai Madhopur": [26.22, 76.46], "Sikar": [27.63, 75.29], "Sirohi": [24.76, 72.78], "Tonk": [26.15, 75.67], "Udaipur": [24.48, 73.6]},
+  "Sikkim": {"Gangtok": [27.32, 88.64], "Gyalshing": [27.4, 88.18], "Mangan": [27.74, 88.53], "Namchi": [27.28, 88.39], "Pakyong": [27.24, 88.72], "Soreng": [27.19, 88.18]},
+  "Tamil Nadu": {"Ariyalur": [11.16, 79.24], "Chengalpattu": [12.57, 80.0], "Chennai": [13.06, 80.23], "Coimbatore": [10.88, 76.98], "Cuddalore": [11.54, 79.45], "Dharmapuri": [12.1, 78.19], "Dindigul": [10.39, 77.82], "Erode": [11.48, 77.38], "Kallakurichi": [11.8, 79.03], "Kancheepuram": [12.83, 79.84], "Kanniyakumari": [8.31, 77.36], "Karur": [10.84, 78.13], "Krishnagiri": [12.49, 78.03], "Madurai": [9.92, 78.01], "Mayiladuthurai": [11.15, 79.71], "Nagapattinam": [10.58, 79.76], "Namakkal": [11.32, 78.14], "Perambalur": [11.28, 78.89], "Pudukkottai": [10.36, 78.88], "Ramanathapuram": [9.44, 78.69], "Ranipet": [12.95, 79.46], "Salem": [11.69, 78.14], "Sivaganga": [9.92, 78.6], "Tenkasi": [9.09, 77.46], "Thanjavur": [10.67, 79.24], "The Nilgiris": [11.45, 76.63], "Theni": [9.89, 77.44], "Thiruvallur": [13.24, 79.93], "Thiruvarur": [10.68, 79.53], "Thoothukkudi": [8.9, 78.0], "Tiruchirappalli": [10.89, 78.57], "Tirunelveli": [8.58, 77.59], "Tirupathur": [12.59, 78.66], "Tiruppur": [10.84, 77.41], "Tiruvannamalai": [12.43, 79.17], "Vellore": [12.91, 78.97], "Viluppuram": [12.14, 79.54], "Virudhunagar": [9.49, 77.91]},
+  "Telangana": {"Adilabad": [19.52, 78.57], "Bhadradri Kothagudem": [17.69, 80.72], "Hanumakonda": [18.06, 79.53], "Hyderabad": [17.4, 78.47], "Jagitial": [18.83, 78.88], "Jangoan": [17.73, 79.28], "Jayashankar Bhupalapally": [18.51, 79.92], "Jogulamba Gadwal": [16.07, 77.78], "Kamareddy": [18.32, 78.06], "Karimnagar": [18.38, 79.25], "Khammam": [17.21, 80.37], "Kumuram Bheem Asifabad": [19.36, 79.42], "Mahabubabad": [17.68, 80.0], "Mahabubnagar": [16.75, 78.01], "Mancherial": [18.99, 79.51], "Medak": [17.95, 78.27], "Medchal Malkajgiri": [17.54, 78.56], "Mulugu": [18.29, 80.34], "Nagarkurnool": [16.38, 78.6], "Nalgonda": [16.88, 79.19], "Narayanpet": [16.64, 77.58], "Nirmal": [19.11, 78.31], "Nizamabad": [18.7, 78.21], "Peddapalli": [18.62, 79.45], "Rajanna Sircilla": [18.41, 78.76], "Ranga Reddy": [17.13, 78.41], "Sangareddy": [17.79, 77.87], "Siddipet": [18.02, 78.86], "Suryapet": [17.08, 79.75], "Vikarabad": [17.25, 77.75], "Wanaparthy": [16.29, 78.04], "Warangal": [17.87, 79.75], "Yadadri Bhuvanagiri": [17.45, 78.98]},
+  "Tripura": {"Dhalai": [23.84, 91.92], "Gomati": [23.52, 91.62], "Khowai": [23.95, 91.66], "North Tripura": [24.1, 92.21], "Sepahijala": [23.59, 91.33], "South Tripura": [23.2, 91.58], "Unakoti": [24.2, 92.04], "West Tripura": [23.89, 91.4]},
+  "Uttar Pradesh": {"Agra": [27.04, 78.08], "Aligarh": [27.93, 78.07], "Ambedkar Nagar": [26.42, 82.67], "Amethi": [26.32, 81.67], "Amroha": [28.81, 78.33], "Auraiya": [26.66, 79.48], "Ayodhya": [26.66, 82.0], "Azamgarh": [26.05, 83.07], "Baghpat": [29.06, 77.31], "Bahraich": [27.7, 81.49], "Ballia": [25.88, 84.1], "Balrampur": [27.48, 82.38], "Banda": [25.47, 80.56], "Bara Banki": [26.94, 81.33], "Bareilly": [28.46, 79.43], "Basti": [26.82, 82.63], "Bijnor": [29.39, 78.39], "Budaun": [28.08, 79.04], "Bulandshahr": [28.36, 78.01], "Chandauli": [25.14, 83.26], "Chitrakoot": [25.21, 81.08], "Deoria": [26.42, 83.83], "Etah": [27.52, 78.72], "Etawah": [26.76, 79.09], "Farrukhabad": [27.43, 79.46], "Fatehpur": [25.87, 80.81], "Firozabad": [27.19, 78.53], "Gautam Buddha Nagar": [28.39, 77.56], "Ghaziabad": [28.77, 77.48], "Ghazipur": [25.62, 83.56], "Gonda": [27.08, 82.03], "Gorakhpur": [26.66, 83.36], "Hamirpur": [25.75, 79.87], "Hapur": [28.72, 77.89], "Hardoi": [27.33, 80.16], "Hathras": [27.58, 78.16], "Jalaun": [26.09, 79.39], "Jaunpur": [25.75, 82.57], "Jhansi": [25.51, 78.95], "Kannauj": [27.01, 79.69], "Kanpur Dehat": [26.44, 79.85], "Kanpur Nagar": [26.39, 80.21], "Kasganj": [27.77, 78.85], "Kaushambi": [25.5, 81.42], "Kheri": [28.12, 80.67], "Kushinagar": [26.86, 83.93], "Lalitpur": [24.65, 78.56], "Lucknow": [26.84, 80.91], "Mahoba": [25.36, 79.73], "Mahrajganj": [27.2, 83.53], "Mainpuri": [27.18, 79.05], "Mathura": [27.6, 77.63], "Mau": [26.05, 83.56], "Meerut": [29.04, 77.78], "Mirzapur": [24.99, 82.61], "Moradabad": [28.9, 78.78], "Muzaffarnagar": [29.42, 77.73], "Pilibhit": [28.53, 79.99], "Pratapgarh": [25.87, 81.83], "Prayagraj": [25.3, 81.96], "Rae Bareli": [26.2, 81.19], "Rampur": [28.81, 79.12], "Saharanpur": [29.95, 77.55], "Sambhal": [28.45, 78.56], "Sant Kabir Nagar": [26.78, 83.03], "Sant Ravidas Nagar": [25.35, 82.46], "Shahjahanpur": [27.95, 79.82], "Shamli": [29.49, 77.28], "Shrawasti": [27.72, 81.9], "Siddharthnagar": [27.27, 82.87], "Sitapur": [27.52, 80.85], "Sonbhadra": [24.41, 83.05], "Sultanpur": [26.26, 82.19], "Unnao": [26.61, 80.56], "Varanasi": [25.39, 82.91]},
+  "Uttarakhand": {"Almora": [29.69, 79.5], "Bageshwar": [30.0, 79.86], "Chamoli": [30.5, 79.58], "Champawat": [29.28, 80.07], "Dehradun": [30.47, 77.97], "Haridwar": [29.88, 78.0], "Nainital": [29.32, 79.46], "Pauri Garhwal": [29.88, 78.76], "Pithoragarh": [30.11, 80.35], "Rudraprayag": [30.51, 79.05], "Tehri Garhwal": [30.44, 78.54], "Udham Singh Nagar": [29.04, 79.47], "Uttarkashi": [30.97, 78.61]},
+  "West Bengal": {"Alipurduar": [26.63, 89.46], "Bankura": [23.14, 87.14], "Birbhum": [23.95, 87.66], "Cooch Behar": [26.29, 89.35], "Dakshin Dinajpur": [25.37, 88.58], "Darjeeling": [26.85, 88.26], "Hooghly": [22.88, 88.08], "Howrah": [22.52, 88.06], "Jalpaiguri": [26.68, 88.76], "Jhargram": [22.36, 86.96], "Kalimpong": [27.03, 88.63], "Kolkata": [22.53, 88.36], "Malda": [25.14, 88.09], "Murshidabad": [24.16, 88.23], "Nadia": [23.48, 88.52], "North 24 Parganas": [22.73, 88.73], "Paschim Bardhaman": [23.64, 87.2], "Paschim Medinipur": [22.44, 87.42], "Purba Bardhaman": [23.36, 87.96], "Purba Medinipur": [22.03, 87.77], "Purulia": [23.28, 86.42], "South 24 Parganas": [22.06, 88.55], "Uttar Dinajpur": [25.87, 87.96]}
 };
 
 // Old names, other spellings and main cities, so players can find a district
@@ -539,9 +602,51 @@ const otherNames = {
   "Y.S.R. Kadapa, Andhra Pradesh": ["YSR", "Cuddapah"]
 };
 
+// ---------- The map of India ----------
+// Each line draws one state. From the Local Government Directory map by NIC Bharatmaps,
+// made simpler so that the page loads quickly.
+const stateShapes = {
+  "Andaman and Nicobar Islands": "M242.3 303.6L240.9 304.1L241.6 307.4L243.2 305.9zM231.8 253.6L231 257.1L230.1 257.9L231.4 260.8L232.3 259.9L232.7 257.3zM233.7 246.7L232 247.7L231.8 252.7L234.3 251zM233 243.9L234.9 245.2L235 240.7L233.9 240.6z",
+  "Andhra Pradesh": "M158.1 184.4L158 184.3L158 184.5L157.5 185.4L157.4 185.4L157.4 185.6L157.1 185.7L157.1 185.4L157 185.3L154.7 188.1L153.7 188L153.8 188.1L153.4 188.1L153.3 188.2L153.1 188.4L153 188.4L152.9 188.4L150.4 187.4L149.1 186.1L149.1 185.9L148.2 185L146.4 187.6L142.6 189.8L142.3 192.4L136.9 191.7L136.7 194.7L136.4 194.7L136.6 195.2L136.4 195.5L136.3 195.5L136.2 195.4L136.1 195.3L136 195.4L135.9 195.5L135.9 195.8L135.7 196L135.6 196L135.3 195.9L133.5 195.4L129.9 197.7L129.6 197.7L128.7 197.9L128.4 197.7L128.1 197.9L127.8 197.8L127.8 198.1L125.4 197.7L125 198L125.1 198.3L124.6 198.5L123.2 198.6L123.1 199.3L123.3 199.6L124.3 200.8L127.1 201.9L125.8 203.7L123.1 205.3L120.3 204.5L120.2 208.3L116.6 205.8L115.6 206.3L115 209L114.2 209.7L113.1 208.7L107.8 210.9L107.8 213.6L105.9 213.6L104.2 214.6L104.1 215.5L103.5 215.8L100.4 215.3L97.5 217.6L95.1 217.1L94.6 217.2L93 216.8L92.7 216.8L92.5 216.8L92 216.7L91.4 216.5L91.1 216.6L90.7 216.5L89 216.5L88 217.2L87.7 217.6L87.8 217.7L88 218L87.1 220.9L87.2 221.1L88.8 223.2L88.4 225.7L86.3 225.6L85.3 230L86.5 231.1L86.8 233.6L88.1 233.9L88.5 233.7L88.4 233.4L88.5 233.3L88.5 233.1L88.7 232.8L88.7 232.6L89 232.6L91 234L91.2 234L91.3 233.7L91 233.2L90.9 232.8L91.3 232.7L91.4 232.7L91.5 232.8L91.6 233.2L91.9 233.2L92 233.2L91.9 233.7L92 234.1L92 234.4L90.9 234.6L90.6 235L91.3 237L91.1 236.9L88.7 236L87.3 237.9L87.3 238.1L87.4 238.4L87.6 238.6L88.9 237.6L91.4 237.6L92.3 239.1L92.4 238.7L92.2 238.6L92.4 238.4L92.5 238.6L92.6 238.6L93.1 238.6L93.2 238.5L93.1 238.5L93.1 238.3L93.4 238.2L93.7 238.1L96.3 236.4L96.5 236.4L97.7 237.6L97.6 237.9L97.7 238L97.6 238.4L97.5 238.6L97.6 239.1L100.1 240.1L100 242.3L100 242.4L100.1 242.4L100.4 242.5L100.4 242.6L100.1 242.7L100.1 242.6L100.1 242.7L101.6 243.1L101.8 242.9L101.9 243L101.8 243.8L101.8 243.9L100.1 246.9L99.8 246.6L98.7 248.4L98.5 248.9L98.5 249L98.5 249.1L98.8 248.9L99.3 249.1L99.9 249.6L100.1 249.7L100.8 249.7L100.9 249.7L101.3 248.8L101.1 248.6L101.6 248.9L101.8 248.5L102 248.2L102.4 246.7L102.3 246.1L104.9 245L107.5 245.2L110.8 243.3L114.4 242.5L115.3 240.6L117.4 240.4L117.3 238.1L116.2 233.7L116.8 230.1L115.5 225.2L116 222.5L118.2 218.5L122.1 217.3L122.5 218.9L125.6 216.3L126.1 213.9L128.7 212.4L131 212.8L135.9 210.5L136.7 207.5L136.3 205.4L138.6 203.4L144 200.4L146.8 197L149.1 194.9L152.4 193.2L155 190.5L158.8 185.2L158.2 184.8L158.3 184.5zM135.5 208.4L135.4 208.6L135.5 208.7L135.9 208.7L135.8 209L135.2 208.6z",
+  "Arunachal Pradesh": "M255.1 109.1L257 109L259.8 107L262.4 104.2L265.1 103.1L269.6 102.5L270.1 104.1L272.9 104.6L270.5 101.5L270.5 99.9L273.7 97L274.9 93.8L272.4 92.5L271.3 93L268.1 91.4L265.5 92.1L265.1 90.7L267.7 88.1L264.4 84.3L262.9 81.4L260.2 82.4L257 85.6L253.2 84.4L251.3 84.4L249.6 82.6L245.8 85.1L245.3 86.4L242.5 88.9L237.7 89.6L236.6 92.6L231.7 94.8L232.2 96.1L230.6 97.8L227.4 97.3L224.8 98.8L222.7 97.9L221.4 99.4L222.3 101.2L225.6 101.2L225.7 104.3L226.4 107.1L230.7 106.4L231.6 105.7L234.8 106.9L236.9 106.5L238.1 106.4L239.1 106.6L240 106.5L240.2 106.4L240.9 106.1L242.1 104.5L245.5 101.1L251.6 98.7L255.9 97.3L260.5 96.3L261.9 96.5L259.9 98.7L260.1 98.9L261.4 103.2L257.9 103.4L257.6 103.5L257.2 104.6L254.7 105.7L254.8 106z",
+  "Assam": "M260.5 96.3L255.9 97.3L251.6 98.7L245.5 101.1L242.1 104.5L240.9 106.1L240.2 106.4L240 106.5L239.1 106.6L238.1 106.4L236.9 106.5L234.8 106.9L231.6 105.7L230.7 106.4L226.4 107.1L224.4 106.8L222.8 107.9L219.3 108.2L217.1 107.8L213.3 108.3L210.9 107L208.7 108.3L205.7 109L205.9 109.5L205.8 110.7L205.7 111L205.7 111.2L205.8 111.4L205.7 111.6L204.4 113.4L204.2 114.2L204.4 114.2L204.6 114.3L204.5 114.3L204.4 114.3L205.5 116.3L205.8 121.2L205.8 120.6L206.1 120.4L206 118.6L206.4 118.5L207 117.5L207.2 117.3L207.1 117.2L207.4 117.1L208 116.5L208.1 116.4L208.3 116.4L208.5 116.4L209.5 116.4L210 116.1L210.1 116.1L210.4 115.9L210.9 116.1L211.4 115.9L212.8 116.8L215.8 116.7L216.2 117.7L220.6 117.4L221.4 115.7L223.7 115L223.8 114.8L224.8 115.9L227.1 115.3L227 119.3L229 118.5L230.6 121.1L232.7 122.9L232.7 123.2L232.8 123.8L232.8 123.9L230.2 124.6L230.2 124.7L230 124.9L229.8 125L229.8 125.2L229.7 125.3L229.5 125.6L229.4 125.6L229.4 125.7L229.9 127.2L228.2 128.6L227.5 131L227.3 133.5L229.3 133.5L229.4 134.2L229.6 134.6L229.7 134.6L229.8 134.5L229.8 134.4L230 134.4L231.9 131.9L232.1 131.5L232.9 132.1L233.1 132.2L233.9 132L234.1 132L234.7 131.8L234.8 131.9L235 131.8L235.2 130.4L235.3 130.3L236.3 128L236.3 127.8L238.1 123.8L238.1 123.7L238.5 123.4L238.8 123.1L238.9 122.9L238.8 122.6L238.7 122.5L237.9 120.5L241 117.5L243.3 116.3L244.3 113.5L246.2 110.6L246.6 111.4L247 111.1L247.5 110.7L247.5 109.9L248.8 108.9L251.2 108L252 106.7L254.4 106L254.7 105.7L257.2 104.6L257.6 103.5L257.9 103.4L261.4 103.2L260.1 98.9L259.9 98.7L261.9 96.5zM205.2 112.6L205.3 112.8L205.2 112.7z",
+  "Bihar": "M189.6 110.6L184.8 112.1L182.3 112.3L178.8 110.8L176.5 111.5L173.1 109.8L170.5 109.3L168.8 109.9L166.6 107.4L164 108.6L160.6 106.4L157.7 105.5L157.5 102.6L154.4 102L152.7 100.9L150.5 102.5L150.6 102.9L151.1 102.7L151.2 102.8L151.2 103L151 103.4L152.3 106.9L154.8 109.2L152.6 109.7L151 111.4L151 111.5L153.1 112.2L153.4 112.7L152.2 113.6L152 113.6L152.1 113.8L152.2 113.9L152.1 114L151.9 114.1L152.7 115.1L153.1 115.5L157.5 118.1L152.5 119.6L150.1 121.9L146.3 123.8L146.3 123.9L146 127.2L146.1 127.4L147.6 129.7L147.6 129.9L147.2 130.7L147.7 130.8L151.2 130.5L152.1 129.7L157 131.9L159.5 130.9L160.2 132.2L167.3 129.8L167.8 127.8L170.8 128.2L171.7 130.1L174.2 132.3L174.9 130.8L177.5 129.8L179.9 129.9L180.8 126.9L180.7 126.8L180.8 125.9L181 125.5L183.9 123.2L183.9 123L184 123.1L184.3 123.2L184.5 122.8L184.8 122.6L184.8 122.7L185.9 123.3L186.2 123.4L187.2 123.4L187.3 123L186.5 122.2L186.5 122L186.4 121.9L186.6 121.9L186.9 121.6L187 121.5L187.1 121.4L189.2 121.1L189.2 121.2L189.1 119.1L189 119L188.9 119L187.7 117.6L187.8 117.6L187.3 115.6L191.2 112.5L191.3 112.5z",
+  "Chandigarh": "M85.4 68.1L85.1 68.2L85 68.2L84.7 68.4L85.7 69.3L85.8 69.2L85.9 69L86 68.8L85.9 68.7L85.9 68.6L85.8 68.5L85.9 68.5L85.8 68.4L85.7 68.4L85.7 68.2L85.5 68.3z",
+  "Chhattisgarh": "M145.5 134.9L145.4 135.2L143.9 137.2L143.2 137.3L142.6 137.2L141 136.4L140.8 136.5L140.3 136.7L138.4 138.1L137.9 138.1L133.5 137.4L131.3 137.8L129.8 140.9L132.7 140.7L135.2 142.9L134.5 145L131.4 147.3L131.3 149.3L129.7 150.6L127.2 150.7L125.2 151.6L124.2 155.2L124.1 155.4L124 155.5L123.8 154.9L123.4 154.9L123.2 155.4L123.2 155.5L122.7 156.9L122.6 157.1L122.8 157.3L122.7 157.3L122.7 157.6L121.6 159.4L121.8 161.2L121.7 161.4L121.5 161.7L121.2 162.6L121.3 162.9L121.2 163.1L121.1 163.2L121 163.4L119.4 164.3L119.2 164.5L119 165.8L119 166.1L119.2 166.6L119.8 166.7L120.1 166.7L120.3 169.3L120 169.4L119.6 170.2L120 170.2L120.8 172.7L119.8 177.7L120.1 178.1L121.2 179.9L121.7 179.9L121.8 179.9L122.1 180.3L122.5 180.3L122.7 180.6L123.3 181.2L122.7 181.5L122.1 182.9L121.8 183.1L120.4 182.2L120.2 182L119.7 182.6L119.2 183.1L119.1 183.3L119 183.5L118.6 184L117.8 185.8L117.6 186.7L117.9 188L117.7 188.3L117.4 188.3L117.3 188.4L117.4 188.6L117.9 189.6L118 189.6L118.4 189.9L119.7 189.8L122 193.1L122.3 193.5L121.8 193.8L121.8 194.3L122.4 194.3L123.7 195.2L123.8 195.6L124.1 196.6L124.3 198L124.7 198.2L124.8 198.1L125.1 197.9L125.4 197.7L127.8 198.1L127.8 197.7L127.9 197.5L127.8 197.3L128.2 197.2L129.2 193.3L132.9 190.3L134.9 188.1L135.5 185.8L135 181.6L133.9 180.7L134 178L132 176.5L132.1 176.3L132.2 175.7L132.3 175.5L135.6 176L136.4 177.6L136.7 177.5L138.7 177.3L138.9 177.3L138.8 177.5L139.4 177.7L139.9 177.5L140 177.3L140 176L137.1 175.4L137.4 171.7L136.5 167.5L138.6 166.5L139.3 164.5L142.5 164.5L142.6 164.6L144.2 164.6L144.4 164.4L145.1 163.2L145.2 163L146.2 162.6L146.4 162.4L145.8 161.5L148.2 156.9L148.2 154.2L148.6 153.8L151.8 152.3L152 151.1L151.6 150.9L151.6 150.8L151.8 150.7L151.8 150.5L153.8 149.3L153.9 149.2L153.9 149L154.4 148.3L154.5 148.2L154.7 147.6L154.9 147.4L155.1 147.4L155.2 147.3L155.3 147.2L155.3 147L155.3 146.9L155.4 146.6L155.3 146.5L155.2 146.2L154.7 146.3L154.4 146.1L154.1 146.3L154 146.2L153.8 146.1L152.1 144.4L151.2 140.3L150 140L149.7 139.9L149.2 138.1L147.4 135.9L147 135.6L145.9 135z",
+  "Dadra and Nagar Haveli and Daman and Diu": "M31.5 168.6L31.4 168.6L32 169L32.2 168.6L32 168.7L31.9 168.7L31.8 168.6zM49.6 171.4L49.1 171.3L49.1 172.3L49.3 172.3L49.4 172.3L49.6 172.3L49.6 172.1L49.6 171.8L49.4 171.5zM51.5 172.5L51.4 172.4L50.2 173.2L50 173.1L49.8 173.3L50 173.6L50.1 173.6L50.2 174L50.4 174.2L50.3 174.4L50.2 174.7L50.5 174.8L50.6 174.8L52.3 175.5L52.4 175.2L52.5 174.8L52.4 174.8L52.4 174.7L52.3 174.4L51.8 173.9L51.9 174.2L51.7 174.3L51.6 174.4zM50.7 173.7L50.3 173.7L50.5 173.6z",
+  "Delhi": "M88.2 87.2L86.9 87.8L86.8 88L86.8 89.8L86.6 89.7L86.6 89.8L86.2 90.1L85.9 90.2L86.1 90.6L88 90.8L88.3 90.9L88.5 91.5L88.8 91.6L89.4 91.9L89.7 91.7L89.6 91.4L90.4 91.1L90.4 90.7L90.2 90.5L90.2 90.4L90.5 90L90.5 89.8L89.5 88.1L89.2 87.9L89.4 87.6L89.1 87.4L88.9 87.6L88.7 87.6L88.6 87.4L88.4 87.3z",
+  "Goa": "M58.7 218.3L58.6 218L58.5 218L58.4 218.1L58.2 218.6L58.1 218.6L57.4 218.6L57.9 221.4L59.6 225.5L60.7 226.8L61.6 226.7L62.8 223.2L62.1 219.5L62 219.3L61.1 219.5L60.8 219.5L60.4 219.7L59.5 219.7L59.5 219.4z",
+  "Gujarat": "M50.3 173.7L50.7 173.7L50.5 173.6zM42.2 128.9L41.9 128.9L34.9 129.8L33.2 129.2L32.1 130L32.1 132.4L30.5 133.8L28.9 133.8L28.2 131.8L24 133.1L23.3 134.3L20.5 134.3L19.2 133.1L14.6 133.3L12.5 133.9L11.5 136.3L7.7 136.3L6.5 137.2L6.4 140.1L8.2 140L11.1 142.9L11.7 145.2L15 147.3L20.3 147.9L23.6 146.4L24.9 144.4L26.9 143.6L28.3 144.2L27.5 147.1L24.1 151L22.9 150.9L19.5 152.5L17.1 152.8L13.9 151.6L13.3 153.5L15.8 156.4L20.3 160.6L23.8 164.9L27 167.5L30.5 169.1L31.4 168.6L31.5 168.6L31.8 168.6L31.9 168.7L32 168.7L32.2 168.6L33.6 168.3L36.2 167.3L42.4 164L44.3 159.7L43.3 156.4L46.4 153.8L47 159.2L47.1 164.9L49.2 168.4L49.6 171.4L49.4 171.5L49.6 171.8L49.6 172.1L49.6 172.3L49.4 172.3L49.3 172.3L49.1 172.3L48.4 174.7L48.7 174.8L50.1 173.8L50.1 173.6L50 173.6L49.8 173.3L50 173.1L50.2 173.2L51.4 172.4L51.5 172.5L51.6 174.4L51.7 174.3L51.9 174.2L51.8 173.9L52.3 174.4L52.4 174.7L52.4 174.8L52.6 174.7L52.7 174.6L52.8 174.7L52.9 174.8L52.9 174.6L53.3 174L53.5 174L54.2 174L54.4 173.3L54.5 173.3L54.4 172.5L54.4 172.3L54.1 172.1L56.4 170.2L58.3 169.8L59.2 167.9L57.7 164.4L59.2 162L62.6 160.5L62.6 160.3L62.3 160.5L62 160.6L61.5 160.3L61.3 160.3L58.5 161L58 157.8L58.3 157.6L59.1 157.4L61.1 156.5L61.2 156.5L61.2 156.4L60.5 150.9L60.2 151L60.2 151.1L60.1 150.9L60.2 150.8L60.4 150.5L61 150.8L61.2 150.7L63.3 149.7L64 147.8L63 146.3L63 145.9L62.7 145.6L62.4 145.1L60.7 143.1L60.2 143.1L59.6 142.4L59.5 142.3L59.2 142.6L58.8 142.7L56.4 141.5L56.7 139.8L53.8 137.5L54.3 135.6L52.5 135.2L51.5 131.4L51.4 131.3L51.4 131.2L51.2 131.1L51.1 131.3L51 131.3L50.8 131.4L50.3 131.5L49.9 132.6L49.6 132.4L45.6 131.9z",
+  "Haryana": "M86 67.1L85.8 66.8L85.4 66.9L85.4 67.2L85.9 68.3L85.9 68.5L85.8 68.5L85.9 68.6L85.9 68.7L86 68.8L85.9 69L85.8 69.2L86 69.3L85.9 69.4L86.3 69.2L86.8 71L84 73.3L83.2 75.3L80.4 75L79.9 77.1L78.6 78.6L75.6 77.9L73.1 78.2L70.6 79.4L70.7 79.3L70.7 79.2L70.9 79.1L71.2 78.6L71.2 78.5L71.2 78.4L71.1 78.1L70.9 77.8L70.7 77.7L70.5 78L70.4 78.2L70.3 77.9L70.1 78L69.9 77.8L70 77.6L69.9 77.6L69.8 77.4L70 77L69.7 77L67.3 76.1L65.8 76.9L65.3 76.9L64.7 76.5L64.5 76.9L64.5 77.7L64.2 78.5L64.7 78.6L65.4 82.4L68.4 82.4L69.7 83.7L72 83.6L73.8 86L74.2 89.9L77.5 92.3L78.5 94.3L77.9 97.5L79.8 97L79.9 95.5L81.2 95.1L81.9 94.5L82.6 94.5L84.2 95.4L84.3 95.1L85.9 93.8L86.2 93.8L87.1 94.6L86.5 98.6L86.4 98.8L86.4 99L86.6 99.1L86.6 99.4L86.7 99.5L89.5 98L89.6 98.2L89.9 97.9L90.2 97.8L90.3 97.7L90.5 97.7L91.4 97.1L91.8 96.8L91.8 96.7L92.1 96.7L92.4 96.7L92.4 96.4L92.2 96.4L92.4 96.2L91.8 95.2L91.9 94.9L92 92.3L90.7 91L90.4 91.1L89.6 91.4L89.7 91.7L89.4 91.9L88.8 91.6L88.5 91.5L88.3 90.9L88 90.8L86.1 90.6L85.9 90.2L86.2 90.1L86.6 89.8L86.6 89.7L86.8 89.8L86.8 88L86.9 87.8L88.2 87.2L88.4 87.3L88.6 87.4L88.7 87.6L88.9 87.6L89.1 87.4L89.3 87.4L89.1 87.2L89.2 87.1L89.4 87.2L89.5 87.1L89.2 86.7L89.2 86.5L88.8 85.2L88.7 84.9L88.3 80.2L88.2 80.1L89 77.9L89.1 77.5L89.2 77.1L89.4 76.8L91.3 74.6L91.4 74.4L91.7 74.2L91.8 74.2L91.9 74L92.4 73.2L92.7 72.7L92.9 72.3L92.8 72.2L92.7 72.2L92.5 72L88.8 70.6L88.9 69.1L86.8 67.3zM82.1 94.9L82.2 94.7L82.2 94.6L82.1 94.8z",
+  "Himachal Pradesh": "M85.7 43.6L85.3 43.6L84.3 44.4L83.8 44.3L81.9 44.1L80.4 45.8L77 46.8L76.5 46.9L77.3 48.3L77.5 48.7L77.6 49.6L77.6 49.7L77 50.4L76.8 50.6L76.7 50.9L77.1 51.4L75.1 54.6L77.4 56.5L78.4 59.7L80.1 63L81.6 61.9L81.6 61.7L81.8 61.9L81.9 61.9L81.9 62.1L84.2 63.9L84.4 66.3L84.8 66.4L85.3 66.8L85.4 66.9L85.8 66.8L86 67.1L86.8 67.3L88.9 69.1L88.8 70.6L92.5 72L92.7 72.2L92.8 72.2L92.7 72.1L92.9 71.7L93.2 71.7L93.4 71.5L94.6 71L94.9 70.8L94.9 70.5L94.1 68.7L93.9 68.5L94.3 66.7L94.3 66.4L94.9 66.5L95 66.4L95.7 64.5L100 63.1L101 64L105 63.4L104.4 59.9L103.1 58.1L103.6 56L100.8 53.6L101.5 51.9L100.4 50.8L99.6 51.5L99.5 51.5L99.3 51.4L99.3 51.2L99.5 50.5L99.6 50.2L96.8 49.8L93.9 46.2L90.6 47.8L90.5 47.8L86.6 45.2L86.5 45L86.4 44.8L85.8 44.6L85.7 44.2z",
+  "Jammu and Kashmir": "M81 40L80.7 38.7L78.5 36.3L76.7 36.5L74.5 34L72.7 33.2L71.4 28.3L69.9 26.8L68.4 28.1L65.3 26.8L64.4 24.8L61 25L59.4 27.6L57.3 28.3L56.6 30L54.7 30.3L55.4 36L56 37.1L55.8 42.1L56.4 45.1L62.6 47.7L65.9 48.7L66.1 51.1L69.8 51.3L72.1 52.7L72.9 52.8L73 52.8L74 52.7L74.5 52.2L75.7 51.6L75.9 51.5L76 51.4L76.4 51.1L76.6 51L76.7 50.9L76.8 50.6L77 50.4L77.6 49.7L77.6 49.6L77.5 48.7L77.3 48.3L76.5 46.9L77 46.8L80.4 45.8L81.9 44.1L83.8 44.3L84.3 44.4L85.3 43.6L85 43.4L84.7 42.7L84.4 42.5L84.3 42.4L82.4 40.5L82.2 40.6L81.1 39.9z",
+  "Jharkhand": "M184.8 122.7L184.8 122.6L184.5 122.8L184.3 123.2L184 123.1L183.9 123L183.9 123.2L181 125.5L180.8 125.9L180.7 126.8L180.8 126.9L179.9 129.9L177.5 129.8L174.9 130.8L174.2 132.3L171.7 130.1L170.8 128.2L167.8 127.8L167.3 129.8L160.2 132.2L159.5 130.9L157 131.9L152.1 129.7L151.2 130.5L147.7 130.8L146.3 131.1L146.2 131.7L146.7 132.4L146.4 132.6L146.2 132.8L146.2 133L145.7 134.9L145.6 135L145.9 135L147 135.6L147.4 135.9L149.2 138.1L149.7 139.9L150 140L151.2 140.3L152.1 144.4L153.8 146.1L154 146.2L154.1 146.3L154.4 146.1L154.7 146.3L155.2 146.2L155.3 146.5L155.4 146.6L155.3 146.9L155.3 147L155.3 147.2L155.2 147.3L155.1 147.4L154.9 147.4L154.7 147.6L154.5 148.2L154.4 148.3L153.9 149L153.9 149.2L153.8 149.3L151.8 150.5L151.9 150.8L152.1 150.7L152.2 150.8L153.6 152.2L160.2 151.8L161.6 151.1L161.7 151.2L161.7 151.4L161.6 151.6L161.8 152L161.7 152.3L161.3 154.5L160.8 155L161.1 155.1L161.2 155L161.6 154.9L163.3 155.7L163.9 154.8L164.1 154.7L164.4 154.5L164.9 154.4L165.5 154.8L166 155L169.3 156.2L169.4 156.2L169.9 153.5L171.3 151.1L173.4 152.4L173.7 152.6L174.2 152.8L174.3 152.7L174.7 152.5L174.9 152.7L176.1 153.3L176.1 153.4L176.2 153.6L176.4 153.6L176.7 153.8L177 153.8L177.3 153.8L177.9 152.8L177.8 152.5L177.7 151.8L177.2 151.5L177.4 151.2L177.6 151.1L177.6 151L174.1 148.2L174.2 146.7L172.1 145.9L171.9 145.8L168.5 143.3L169.2 141.2L169.6 141.3L169.8 141.2L171.7 140.4L173.4 141.5L174.7 139.6L177.6 139.1L178.5 137.2L180 137.8L182 137.1L182.1 137.2L186.4 132.9L187.5 127.7L188.2 126.7L188.2 126.3L186.4 123.5L185.9 123.3z",
+  "Karnataka": "M62.6 217.9L62.2 217.7L62.5 218zM92.1 193L89.6 191.9L88.7 193.9L86.9 194.1L86.7 196.8L85.4 197.2L84.5 199.2L83.1 198.4L81.5 200.9L81.7 202.9L79.3 202.3L77.6 202.8L74.8 201.2L74.5 202.9L75.2 206.2L71.6 206.4L70.7 207.6L68.9 206.5L66.1 209.8L64.8 209.6L62.7 211L62.5 210.7L62.4 210.6L62.4 210.8L62.1 211L63 213.2L63 213.1L63.2 213.3L63.3 213.2L63.7 213.4L64.3 214.6L64.3 215L64.2 215.1L63.2 218.1L62.1 218.5L61.9 218.2L61.9 218.1L61.7 218.2L60.6 219.3L60.6 219.4L61.1 219.5L62 219.3L62.1 219.5L62.8 223.2L61.6 226.7L60.7 226.8L63 230.8L64.5 236.1L65.4 237.4L67.3 247.5L67.8 248.4L68.9 248L69 248.1L69 248.2L71.5 250.3L71.6 250.7L71.8 250.8L71.9 251L72.6 251L72.8 251L72.9 251.3L73 252.9L72.9 253.1L74.1 254.1L74.2 254.3L74.3 254.4L74.5 254.5L76.6 256L76.7 256.2L76.8 256.2L77 256.5L80.1 257.4L82 258.8L82 258.9L82 259.1L82.4 259.4L82.7 259.1L83.2 259.1L83.5 259.8L83.5 259.9L85.7 259.9L86 260.1L86.1 260L86 259.8L85.9 259.6L85.8 259.5L85.9 259.4L86.4 258.6L86.5 258.2L86.6 258L87.2 258L87.3 257.9L88 258.1L88 258.2L91.4 258.2L91.9 256.6L93.8 255.8L94.4 255.2L94.5 254.9L94.2 254.3L94.1 254.2L93.6 254L93.2 254L92.6 254L92.4 254L91.9 254L91.8 253.6L91.7 253.6L91.8 253.4L93.1 252.3L92.9 249.3L94.2 249.3L96 247.3L95.9 247.4L95.9 247.6L95.9 247.7L96 247.8L96.5 247.9L96.7 247.9L96.7 247.7L97.1 247.5L97.2 247.5L97.2 247.6L97.2 247.7L98.7 248.4L99.8 246.6L100.1 246.9L101.8 243.9L101.8 243.8L101.9 243L101.8 242.9L101.6 243.1L100.1 242.7L100.1 242.6L100.1 242.7L100.4 242.6L100.4 242.5L100.1 242.4L100 242.4L100 242.3L100.1 240.1L97.6 239.1L97.5 238.6L97.6 238.4L97.7 238L97.6 237.9L97.7 237.6L96.5 236.4L96.3 236.4L93.7 238.1L93.4 238.2L93.1 238.3L93.1 238.5L93.2 238.5L93.1 238.6L92.6 238.6L92.5 238.6L92.4 238.4L92.2 238.6L92.4 238.7L92.3 239.1L91.4 237.6L88.9 237.6L87.6 238.6L87.4 238.4L87.3 238.1L87.3 237.9L88.7 236L91.1 236.9L91.3 237L90.6 235L90.9 234.6L92 234.4L92 234.1L91.9 233.7L92 233.2L91.9 233.2L91.6 233.2L91.5 232.8L91.4 232.7L91.3 232.7L90.9 232.8L91 233.2L91.3 233.7L91.2 234L91 234L89 232.6L88.7 232.6L88.7 232.8L88.5 233.1L88.5 233.3L88.4 233.4L88.5 233.7L88.1 233.9L86.8 233.6L86.5 231.1L85.3 230L86.3 225.6L88.4 225.7L88.8 223.2L87.2 221.1L87.1 220.9L88 218L87.8 217.7L87.7 217.6L88 217.2L89 216.5L90.7 216.5L91.1 216.6L91.4 216.5L92 216.7L92.1 216.7L92 215.8L92 215.5L92 215.4L92 214.9L92 213.8L92.1 213.7L91.9 213.7L92 213.4L92.7 213.1L92.8 213L92.9 212.6L92.6 212.6L91.3 210.8L91.6 204.9L90.7 204.4L92.1 201.7L93.7 201.1L93.7 200.9L91.4 200.2L92.8 195.9L92.6 193.6L92.7 193.1L92.6 193.1L92.3 193L92.2 192.9zM90 191.2L89.9 191.5L90.2 191.2z",
+  "Keralam": "M68.9 248L67.8 248.4L70.8 255.9L71.3 255.9L72.6 257.4L73.9 259L74 259L74 259.1L75.7 262.4L77.4 268.1L79.1 272.2L80.6 277.2L81.3 282L83.3 286.9L88.3 293L89 292.7L89 292.8L89 292.7L90 290.5L89 288.6L88.8 285.9L89.9 284.5L91.1 281L89.4 278.7L89.9 276.4L89.2 275.1L89.3 274.8L89.6 272.6L89.1 272.4L87.2 273.8L85.9 273L85.8 272.9L85.7 269.8L86.5 268.4L84.3 266.7L85.1 264.7L82.9 263.9L82.5 263.9L83.3 262.4L80.5 260.6L80.5 260.5L80.4 260.5L80.6 260.1L81.3 260.1L81.4 260.1L82 259.7L82.2 259.5L82 259.1L82 258.9L82 258.8L80.1 257.4L77 256.5L76.8 256.2L76.7 256.2L76.6 256L74.5 254.5L74.3 254.4L74.2 254.3L74.1 254.1L72.9 253.1L73 252.9L72.9 251.3L72.8 251L72.6 251L71.9 251L71.8 250.8L71.6 250.7L71.5 250.3L69 248.2L69 248.1zM73.9 258.4L74.1 258.4L74.2 258.7L73.9 258.8L73.9 258.7z",
+  "Ladakh": "M100.4 50.8L103.4 49.5L104.1 51.7L106.6 52.2L108.7 50.1L109.8 50.8L111.4 48.8L109.5 46.4L109.9 43.4L106.8 43.1L105.2 41.5L105.9 38.2L105.1 36.4L107.2 35.4L109.2 35.7L111.2 33.6L111.1 31.2L115.6 29L116.7 24.7L118.2 21.4L115.4 18L112.7 18L108.1 16.2L102.8 17.5L99.2 18.8L97.9 20.6L96.3 20.3L93.2 21.3L91.4 19.4L88.5 18L86.8 18.1L84.9 16.5L84.7 14.6L82.6 13.8L78.7 11.1L75.8 9.9L73.2 7.7L71.9 5.4L68.3 6.8L65.2 5.4L60.3 7.9L56.9 9.1L52.1 8.9L50.3 11.5L46.7 13.4L46.1 16.6L47.7 17.8L49.6 17.3L54.3 20.4L57.8 20.8L57.2 23.3L61 25L64.4 24.8L65.3 26.8L68.4 28.1L69.9 26.8L71.4 28.3L72.7 33.2L74.5 34L76.7 36.5L78.5 36.3L80.7 38.7L81 40L81.1 39.9L82.2 40.6L82.4 40.5L84.3 42.4L84.4 42.5L84.7 42.7L85 43.4L85.7 43.6L85.7 44.2L85.8 44.6L86.4 44.8L86.5 45L86.6 45.2L90.5 47.8L90.6 47.8L93.9 46.2L96.8 49.8L99.6 50.2L99.5 50.5L99.3 51.2L99.3 51.4L99.5 51.5L99.6 51.5z",
+  "Lakshadweep": "M51.2 293.1L51.2 293L51.1 293.2L50.8 293.3L51.1 293.3z",
+  "Madhya Pradesh": "M82.8 119.5L83.9 122.2L87 123.2L89.3 122.9L89 124.9L86.3 125.6L88 129.6L85.6 134.8L84.1 133.3L79.3 134.1L78.1 136.6L76.7 135.4L75.7 132L77.4 131.4L76 128.4L75 129.2L71.1 128.8L71.9 127.1L70 126.3L68.4 129.6L66.9 129.4L68.4 135.5L68.4 139.7L65.1 141.8L65.3 144.6L62.7 145.4L62.7 145.6L63 145.9L63 146.3L64 147.8L63.3 149.7L61.2 150.7L61 150.8L60.4 150.5L60.2 150.8L60.1 150.9L60.2 151.1L60.2 151L60.5 150.9L61.2 156.4L61.5 156.7L62.4 156.7L63.3 156L63.8 155.7L63.8 155.8L63.8 155.9L63.9 156L64.5 156.8L64.6 157L65.1 159.4L69.5 160.4L70 161.4L70.6 161.7L70.7 161.7L71.1 161.9L77 162.1L77.3 162.1L78.5 162.3L79.1 162.3L79.4 164.2L79.5 164.6L82.2 164.9L82.3 164.8L82.6 164.2L82.8 164.1L86.6 159.9L90 158.4L91.9 158.5L92 158.6L92.2 158.9L92.5 159.2L92.6 162.3L95.8 162.2L100 159.9L100.4 159.9L100.6 161L104.9 161L105.6 159.8L107.8 159.1L110.4 159.3L115 160.6L116.7 159.6L120.6 162.7L120.9 162.7L121.2 162.6L121.5 161.7L121.7 161.4L121.8 161.2L121.6 159.4L122.7 157.6L122.7 157.3L122.8 157.3L122.6 157.1L122.7 156.9L123.2 155.5L123.2 155.4L123.4 154.9L123.8 154.9L124 155.5L124.1 155.4L124.2 155.2L125.2 151.6L127.2 150.7L129.7 150.6L131.3 149.3L131.4 147.3L134.5 145L135.2 142.9L132.7 140.7L129.8 140.9L131.3 137.8L133.5 137.4L137.9 138.1L138.4 138.1L140.3 136.7L140.8 136.5L140.9 136.4L139.7 134.8L139.6 134.6L140.9 130.5L139.5 129L137.3 130.1L135.2 127.8L135.1 127.9L135 128L135.1 128L132.6 127.2L132.6 126.2L126.9 124.4L124.9 126.5L123.3 126.5L123.4 126.6L122.5 126.8L123.1 125.3L122.7 124.6L120.9 125.1L119.7 125.6L117.9 122.1L112.7 124.6L110.2 125.2L109.6 124.9L109 123.4L108 124.9L105.5 123.6L105.5 122.1L105.2 121.8L105.2 121.1L104.7 120.8L104.6 121.3L103.9 121.2L103.1 122.3L102.5 121.7L101.6 122.5L102.5 126.4L103.9 127.9L105.7 131.8L104.1 133.9L103.9 134.2L103.8 133.9L101.4 132.1L100.9 132.4L100.6 132.9L100.5 133.2L100.1 133.2L99.8 133L99.7 132.6L98.9 130.9L98.7 130.6L98.2 127.2L100.6 124.8L99.5 122.2L101.1 120.2L104.1 119.8L104.2 117.9L106.7 112.9L106.9 112.9L107 112.6L106.8 112.5L106.6 112.3L105.9 110.5L105.9 110.4L105.9 110.3L105.7 110L105.9 109.4L105.4 109.4L103.3 108.1L102.9 108.1L102.2 108.5L101.8 108.4L99.1 107.6L98.8 107.7L98.4 107.8L98.3 108.2L97.5 108.7L97.2 109.3L96.1 109.4L95.7 109.5L95 110L95 110.4L94.9 110.5L94.5 110.5L91.5 112.3L91.2 112.4L90.6 112.5L90.5 112.6L86.7 115L86.5 115.3L85.7 116.3L84 117L82.8 118.7L82.8 119.2zM71 127.6L70.9 127.1L71 127.2L71.3 127.4zM109.4 125.7L109.3 125L109.1 124.8L109 124.7L109.2 124.6L109.7 125.6z",
+  "Maharashtra": "M63.8 155.8L63.8 155.7L63.3 156L62.4 156.7L61.5 156.7L61.2 156.5L61.1 156.5L59.1 157.4L58.3 157.6L58 157.8L58.5 161L61.3 160.3L61.5 160.3L62 160.6L62.3 160.5L62.6 160.3L62.6 160.5L59.2 162L57.7 164.4L59.2 167.9L58.3 169.8L56.4 170.2L54.1 172.1L54.4 172.3L54.4 172.5L54.5 173.3L54.4 173.3L54.2 174L53.5 174L53.3 174L52.9 174.6L52.9 174.8L52.8 174.7L52.7 174.6L52.6 174.7L52.5 174.8L52.4 175.2L52.3 175.5L50.6 174.8L50.5 174.8L50.2 174.7L50.3 174.4L50.4 174.2L50.2 174L50.1 173.8L48.7 174.8L48.4 174.7L47.7 178.8L49.2 186L49.6 191.3L51.4 197.4L53.2 204.9L53.5 210.6L55.3 216.6L56.9 218.7L57.4 218.6L58.1 218.6L58.2 218.6L58.4 218.1L58.5 218L58.6 218L58.7 218.3L59.5 219.4L59.5 219.7L60.4 219.7L60.8 219.5L60.6 219.4L60.6 219.3L61.7 218.2L61.9 218.1L61.9 218.2L62.1 218.5L63.2 218.1L64.2 215.1L64.3 215L64.3 214.6L63.7 213.4L63.3 213.2L63.2 213.3L63 213.1L63 213.2L62.1 211L62.4 210.8L62.4 210.6L62.5 210.7L62.7 211L64.8 209.6L66.1 209.8L68.9 206.5L70.7 207.6L71.6 206.4L75.2 206.2L74.5 202.9L74.8 201.2L77.6 202.8L79.3 202.3L81.7 202.9L81.5 200.9L83.1 198.4L84.5 199.2L85.4 197.2L86.7 196.8L86.9 194.1L88.7 193.9L89.6 191.9L92.1 193L92.2 192.9L92.3 193L92.5 193L92.3 192.6L92.2 192.4L92.9 190.7L96 187.8L96.1 187.6L94.5 185.8L94.4 185.4L95.3 183L97.2 183.6L99.4 181.4L99.8 178.6L99.7 177.9L99.5 177.6L99.3 177.5L99.3 177.4L99.5 176.9L99.6 176.9L99.5 177.1L100.1 177.2L100.1 177.4L100.5 177.8L100.9 177.8L104.3 178.4L105.2 180.5L110.4 180.9L112.3 180.2L113 180L113.2 180.2L113.4 180.6L113.9 181L114.4 181.2L114.5 181.5L114.7 181.8L114.7 182.2L114.3 185.5L114.4 185.6L114.4 186.1L114.5 187.5L114.2 187.8L114.5 188.1L117 188.9L117.3 188.9L117.4 188.6L117.3 188.4L117.4 188.3L117.7 188.3L117.9 188L117.6 186.7L117.8 185.8L118.6 184L119 183.5L119.1 183.3L119.2 183.1L119.7 182.6L120.2 182L120.4 182.2L121.8 183.1L122.1 182.9L122.7 181.5L123.3 181.2L122.7 180.6L122.5 180.3L122.1 180.3L121.8 179.9L121.7 179.9L121.2 179.9L120.1 178.1L119.8 177.7L120.8 172.7L120 170.2L119.6 170.2L120 169.4L120.3 169.3L120.1 166.7L119.8 166.7L119.2 166.6L119 166.1L119 165.8L119.2 164.5L119.4 164.3L121 163.4L121.1 163.2L121.2 163.1L121.3 162.9L120.9 162.7L120.6 162.7L116.7 159.6L115 160.6L110.4 159.3L107.8 159.1L105.6 159.8L104.9 161L100.6 161L100.4 159.9L100 159.9L95.8 162.2L92.6 162.3L92.5 159.2L92.2 158.9L92 158.6L91.9 158.5L90 158.4L86.6 159.9L82.8 164.1L82.6 164.2L82.3 164.8L82.2 164.9L79.5 164.6L79.4 164.2L79.1 162.3L78.5 162.3L77.3 162.1L77 162.1L71.1 161.9L70.7 161.7L70.6 161.7L70 161.4L69.5 160.4L65.1 159.4L64.6 157L64.5 156.8L63.9 156L63.8 155.9zM90 191.2L90.2 191.2L89.9 191.5zM62.2 217.7L62.6 217.9L62.5 218z",
+  "Manipur": "M249.6 121.4L248.9 120.2L246.7 121L246.6 121.1L244.1 120.2L242.1 121.2L240.5 123.4L240.1 124L238.9 122.9L238.8 123.1L238.5 123.4L238.1 123.7L238.1 123.8L236.3 127.8L236.3 128L235.3 130.3L235.2 130.4L235 131.8L234.8 131.9L234.7 131.8L234.8 132.1L234.8 133.9L234.7 134L237.6 135.5L239 136.4L241.5 135.9L244.9 137.7L248 130.4L249.4 128.9L250.6 125.6L249.1 123.3L250.1 121.5z",
+  "Meghalaya": "M223.8 114.8L223.7 115L221.4 115.7L220.6 117.4L216.2 117.7L215.8 116.7L212.8 116.8L211.4 115.9L210.9 116.1L210.4 115.9L210.1 116.1L210 116.1L209.5 116.4L208.5 116.4L208.3 116.4L208.1 116.4L208 116.5L207.4 117.1L207.1 117.2L207.2 117.3L207 117.5L206.4 118.5L206 118.6L206.1 120.4L205.8 120.6L205.8 121.2L205.5 122.9L211 124.6L217.9 124L222.1 124.8L226 124.2L229.4 125.7L229.4 125.6L229.5 125.6L229.7 125.3L229.8 125.2L229.8 125L230 124.9L230.2 124.7L230.2 124.6L232.8 123.9L232.8 123.8L232.7 123.2L232.7 122.9L230.6 121.1L229 118.5L227 119.3L227.1 115.3L224.8 115.9z",
+  "Mizoram": "M232.9 132.1L232.1 131.5L231.9 131.9L230 134.4L229.8 134.4L229.8 134.5L229.7 134.6L229.6 134.6L229.4 134.2L229.3 133.5L228.1 133.5L228.3 137.3L227.9 137.8L227.9 138.3L227.9 138.7L228.9 142.4L228.8 146.3L230.2 148.8L230.9 155.9L232.1 154.5L234.4 156L235.2 153.9L236.4 153.4L235.4 147.9L235.8 145.6L237.7 145.4L238.6 139.2L237.6 135.5L234.7 134L234.8 133.9L234.8 132.1L234.1 132L233.9 132L233.1 132.2z",
+  "Nagaland": "M255.1 109.1L254.8 106L254.4 106L252 106.7L251.2 108L248.8 108.9L247.5 109.9L247.5 110.7L247 111.1L246.6 111.4L246.2 110.6L244.3 113.5L243.3 116.3L241 117.5L237.9 120.5L238.7 122.5L238.8 122.6L238.9 122.9L240.1 124L240.5 123.4L242.1 121.2L244.1 120.2L246.6 121.1L246.7 121L248.9 120.2L249.6 121.4L250.1 121.5L251.3 121.1L253.4 118.6L254.1 115L253.6 111.3z",
+  "Odisha": "M173.4 152.4L171.3 151.1L169.9 153.5L169.4 156.2L169.3 156.2L166 155L165.5 154.8L164.9 154.4L164.4 154.5L164.1 154.7L163.9 154.8L163.3 155.7L161.6 154.9L161.2 155L161.1 155.1L160.8 155L161.3 154.5L161.7 152.3L161.8 152L161.6 151.6L161.7 151.4L161.7 151.2L161.6 151.1L160.2 151.8L153.6 152.2L152.2 150.8L152.1 150.7L151.9 150.8L151.8 150.7L151.6 150.8L151.6 150.9L152 151.1L151.8 152.3L148.6 153.8L148.2 154.2L148.2 156.9L145.8 161.5L146.4 162.4L146.2 162.6L145.2 163L145.1 163.2L144.4 164.4L144.2 164.6L142.6 164.6L142.5 164.5L139.3 164.5L138.6 166.5L136.5 167.5L137.4 171.7L137.1 175.4L140 176L140 177.3L139.9 177.5L139.4 177.7L138.8 177.5L138.9 177.3L138.7 177.3L136.7 177.5L136.4 177.6L135.6 176L132.3 175.5L132.2 175.7L132.1 176.3L132 176.5L134 178L133.9 180.7L135 181.6L135.5 185.8L134.9 188.1L132.9 190.3L129.2 193.3L128.2 197.2L127.8 197.3L127.9 197.5L127.8 197.8L128.1 197.9L128.4 197.7L128.7 197.9L129.6 197.7L129.9 197.7L133.5 195.4L135.3 195.9L135.6 196L135.7 196L135.9 195.8L135.9 195.5L136 195.4L136.1 195.3L136.2 195.4L136.3 195.5L136.4 195.5L136.6 195.2L136.4 194.7L136.7 194.7L136.9 191.7L142.3 192.4L142.6 189.8L146.4 187.6L148.2 185L149.1 185.9L149.1 186.1L150.4 187.4L152.9 188.4L153 188.4L153.1 188.4L153.3 188.2L153.4 188.1L153.8 188.1L153.7 188L154.7 188.1L157 185.3L157.1 185.4L157.1 185.7L157.4 185.6L157.4 185.4L157.5 185.4L158 184.5L158 184.3L158.1 184.4L158.3 184.5L158.2 184.8L164.5 180L167.3 178.6L173.7 176.3L175 174.3L177.6 172.4L177.5 170.7L179.4 169.3L179.2 167.4L177.8 163.9L180.9 160.7L183.9 159.7L183.5 158.6L183.1 158.3L182 158L181.9 157.9L181.8 157.6L181.7 157.5L181.7 157.2L181.6 156.9L181.7 156.7L181.6 156.6L181.4 156.4L180 157.3L179.7 157.2L179 155.1L178.8 155.1L176.8 153.8L176.7 153.8L176.4 153.6L176.2 153.6L176.1 153.4L176.1 153.3L174.9 152.7L174.7 152.5L174.3 152.7L174.2 152.8L173.7 152.6z",
+  "Puducherry": "M113.3 266L113.2 266.1L112.8 266L112.7 266.1L112.7 266.4L112.5 266.3L112.4 266.3L112.5 266.5L112.6 266.5L112.5 266.6L112.4 266.6L113.4 267.7L113.6 266.2zM74.1 258.4L73.9 258.4L73.9 258.7L73.9 258.8L74.2 258.7zM112.1 257.9L112.1 258L112.1 257.9zM112.8 257.7L112.6 257.6L112.3 258L112.5 258.2L113.2 258.1L113.2 257.7L112.9 257.8zM111.7 257.1L111.6 257.1L111.5 257.1L111.4 257.2L111.9 257.5L111.8 257.3zM112.1 256.3L111.8 256.4L111.9 256.5L112.1 256.5L112.1 256.4zM112.8 256L112.6 256L112.1 257.1L112.3 257.3L112.4 257.4L112.6 257.4L112.6 257.5L112.7 257.3L112.8 257.2L112.9 257.4L112.8 257.5L113 257.6L113.2 257.4L113.5 256.4zM113 257L113.2 257L113.1 257.2L113.1 257.3L113 257.2L112.9 257zM111.7 255.7L111.6 255.8L111.5 255.9L111.6 256L111.5 256.1L111.5 256.6L111.5 256.7L111.6 257L111.7 257L111.7 256.1L111.7 256L111.8 255.8zM112.2 255.9L112.1 255.8L112.3 256.1zM135.4 208.6L135.5 208.4L135.2 208.6L135.8 209L135.9 208.7L135.5 208.7z",
+  "Punjab": "M77.1 51.4L76.6 51L76.4 51.1L76 51.4L75.9 51.5L75.7 51.6L74.5 52.2L74 52.7L73 52.8L72.9 52.8L72.1 52.7L71.4 55L65.4 57.1L64.5 64.7L62.3 68.6L58.7 72.3L59.5 74.3L58.9 76.3L64.7 76.6L64.7 76.5L65.3 76.9L65.8 76.9L67.3 76.1L69.7 77L70 77L69.8 77.4L69.9 77.6L70 77.6L69.9 77.8L70.1 78L70.3 77.9L70.4 78.2L70.5 78L70.7 77.7L70.9 77.8L71.1 78.1L71.2 78.4L71.2 78.5L71.2 78.6L70.9 79.1L70.7 79.2L70.7 79.3L70.6 79.4L73.1 78.2L75.6 77.9L78.6 78.6L79.9 77.1L80.4 75L83.2 75.3L84 73.3L86.8 71L86.3 69.2L85.9 69.4L86 69.3L85.7 69.3L84.7 68.4L85 68.2L85.1 68.2L85.4 68.1L85.5 68.3L85.7 68.2L85.7 68.4L85.8 68.4L85.9 68.3L85.4 67.2L85.3 66.8L84.8 66.4L84.4 66.3L84.2 63.9L81.9 62.1L81.9 61.9L81.8 61.9L81.6 61.7L81.6 61.9L80.1 63L78.4 59.7L77.4 56.5L75.1 54.6z",
+  "Rajasthan": "M70.9 127.1L71 127.6L71.3 127.4L71 127.2zM71.9 127.1L71.1 128.8L75 129.2L76 128.4L77.4 131.4L75.7 132L76.7 135.4L78.1 136.6L79.3 134.1L84.1 133.3L85.6 134.8L88 129.6L86.3 125.6L89 124.9L89.3 122.9L87 123.2L83.9 122.2L82.8 119.5L82.8 119.2L82.8 118.7L84 117L85.7 116.3L86.5 115.3L86.7 115L90.5 112.6L90.6 112.5L91.2 112.4L91.5 112.3L94.5 110.5L94.9 110.5L95 110.4L95 110L95.7 109.5L96.1 109.4L97.2 109.3L97.5 108.7L98.3 108.2L98.4 107.8L98.6 107.6L98.5 107.5L98.4 107.2L99 107L99.1 106.8L98.9 106.7L98.8 106.6L98.7 106.6L98.5 106.7L98.1 106.6L97.6 106.6L94.4 106.7L91.9 108.5L91.5 108.6L91.9 107L94.3 106L94.4 105.9L94.4 105.8L94.3 105.8L94.2 105.7L93 103.1L91.7 102.2L91.4 101.9L90.3 98.9L90.2 98.7L90.3 98.7L90.3 98.4L90.3 98.3L90.3 98.1L89.9 97.9L89.6 98.2L89.5 98L86.7 99.5L86.6 99.4L86.6 99.1L86.4 99L86.4 98.8L86.5 98.6L87.1 94.6L86.2 93.8L85.9 93.8L84.3 95.1L84.2 95.4L82.6 94.5L81.9 94.5L81.2 95.1L79.9 95.5L79.8 97L77.9 97.5L78.5 94.3L77.5 92.3L74.2 89.9L73.8 86L72 83.6L69.7 83.7L68.4 82.4L65.4 82.4L64.7 78.6L64.2 78.5L64.5 77.7L64.5 76.9L64.7 76.6L58.9 76.3L59.5 74.3L54.3 76.5L53.2 80.3L50.1 85.7L45.1 88.2L43.3 92.1L40.8 94.8L40.5 96.4L38.4 97.2L34.1 97.6L30 98.8L29.3 96.8L26.4 95.9L24.2 97.9L23.3 100.4L19.2 104.2L18.5 108.6L22 110.2L24.6 110.5L24.7 113.5L23.9 116.6L25.5 118.9L29.2 119.2L29.1 122L31.2 124.5L31.6 126.6L33.2 129.2L34.9 129.8L41.9 128.9L42.2 128.9L45.6 131.9L49.6 132.4L49.9 132.6L50.3 131.5L50.8 131.4L51 131.3L51.1 131.3L51.2 131.1L51.4 131.2L51.4 131.3L51.5 131.4L52.5 135.2L54.3 135.6L53.8 137.5L56.7 139.8L56.4 141.5L58.8 142.7L59.2 142.6L59.5 142.3L59.6 142.4L60.2 143.1L60.7 143.1L62.4 145.1L62.7 145.4L65.3 144.6L65.1 141.8L68.4 139.7L68.4 135.5L66.9 129.4L68.4 129.6L70 126.3L71.9 127.1zM82.2 94.7L82.1 94.9L82.1 94.8L82.2 94.6z",
+  "Sikkim": "M195.4 104.6L196.9 102.7L195.8 101.3L196.8 97.4L195.6 95.2L193.8 95.1L190.8 96.3L189.2 100.7L188.7 103.9L189.1 103.9L189.4 104.4L189.5 104.7L189.6 104.7L189.9 104.8L190 104.9L190.3 104.7L192.6 105.2L194.7 104.4L195.2 104.6z",
+  "Tamil Nadu": "M113.2 257L113 257L112.9 257L113 257.2L113.1 257.3L113.1 257.2zM113.8 255.6L116.5 251.4L117.4 248.2L118.2 243.2L117.4 240.4L115.3 240.6L114.4 242.5L110.8 243.3L107.5 245.2L104.9 245L102.3 246.1L102.4 246.7L102 248.2L101.8 248.5L101.6 248.9L101.1 248.6L101.3 248.8L100.9 249.7L100.8 249.7L100.1 249.7L99.9 249.6L99.3 249.1L98.8 248.9L98.5 249.1L98.5 249L98.5 248.9L98.7 248.4L97.2 247.7L97.2 247.6L97.2 247.5L97.1 247.5L96.7 247.7L96.7 247.9L96.5 247.9L96 247.8L95.9 247.7L95.9 247.6L95.9 247.4L96 247.3L94.2 249.3L92.9 249.3L93.1 252.3L91.8 253.4L91.7 253.6L91.8 253.6L91.9 254L92.4 254L92.6 254L93.2 254L93.6 254L94.1 254.2L94.2 254.3L94.5 254.9L94.4 255.2L93.8 255.8L91.9 256.6L91.4 258.2L88 258.2L88 258.1L87.3 257.9L87.2 258L86.6 258L86.5 258.2L86.4 258.6L85.9 259.4L85.8 259.5L85.9 259.6L86 259.8L86.1 260L86 260.1L85.7 259.9L83.5 259.9L83.5 259.8L83.2 259.1L82.7 259.1L82.4 259.4L82.2 259.5L82 259.7L81.4 260.1L81.3 260.1L80.6 260.1L80.4 260.5L80.5 260.5L80.5 260.6L83.3 262.4L82.5 263.9L82.9 263.9L85.1 264.7L84.3 266.7L86.5 268.4L85.7 269.8L85.8 272.9L85.9 273L87.2 273.8L89.1 272.4L89.6 272.6L89.3 274.8L89.2 275.1L89.9 276.4L89.4 278.7L91.1 281L89.9 284.5L88.8 285.9L89 288.6L90 290.5L89 292.7L89 292.8L89 292.7L88.3 293L90.4 294.7L92.5 295.2L97.2 292.2L97.8 291L98.2 287.3L100.4 284.9L106.4 283L104.9 281.4L105.6 279.1L108.2 275.5L108.3 273.7L109.5 272.8L113.7 273.2L113.4 267.7L112.4 266.6L112.5 266.6L112.6 266.5L112.5 266.5L112.4 266.3L112.5 266.3L112.7 266.4L112.7 266.1L112.8 266L113.2 266.1L113.3 266L113.6 266.2L113.7 264.3L112.8 260.4L113.2 258.1L112.5 258.2L112.3 258L112.6 257.6L112.8 257.7L112.9 257.8L113.2 257.7L113.2 257.4L113 257.6L112.8 257.5L112.9 257.4L112.8 257.2L112.7 257.3L112.6 257.5L112.6 257.4L112.4 257.4L112.3 257.3L112.1 257.1L112.6 256L112.8 256L113.5 256.4L113.5 255.9zM112.1 255.8L112.2 255.9L112.3 256.1zM111.7 256.1L111.7 257L111.6 257L111.5 256.7L111.5 256.6L111.5 256.1L111.6 256L111.5 255.9L111.6 255.8L111.7 255.7L111.8 255.8L111.7 256zM112.1 256.3L112.1 256.4L112.1 256.5L111.9 256.5L111.8 256.4zM111.5 257.1L111.6 257.1L111.7 257.1L111.8 257.3L111.9 257.5L111.4 257.2zM112.1 257.9L112.1 258L112.1 257.9z",
+  "Telangana": "M100.1 177.2L99.5 177.1L99.6 176.9L99.5 176.9L99.3 177.4L99.3 177.5L99.5 177.6L99.7 177.9L99.8 178.6L99.4 181.4L97.2 183.6L95.3 183L94.4 185.4L94.5 185.8L96.1 187.6L96 187.8L92.9 190.7L92.2 192.4L92.3 192.6L92.5 193L92.6 193.1L92.7 193.1L92.6 193.6L92.8 195.9L91.4 200.2L93.7 200.9L93.7 201.1L92.1 201.7L90.7 204.4L91.6 204.9L91.3 210.8L92.6 212.6L92.9 212.6L92.8 213L92.7 213.1L92 213.4L91.9 213.7L92.1 213.7L92 213.8L92 214.9L92 215.4L92 215.5L92 215.8L92.1 216.7L92.5 216.8L92.7 216.8L93 216.8L94.6 217.2L95.1 217.1L97.5 217.6L100.4 215.3L103.5 215.8L104.1 215.5L104.2 214.6L105.9 213.6L107.8 213.6L107.8 210.9L113.1 208.7L114.2 209.7L115 209L115.6 206.3L116.6 205.8L120.2 208.3L120.3 204.5L123.1 205.3L125.8 203.7L127.1 201.9L124.3 200.8L123.3 199.6L123.1 199.3L123.2 198.6L124.6 198.5L125.1 198.3L125 198L124.8 198.1L124.7 198.2L124.3 198L124.1 196.6L123.8 195.6L123.7 195.2L122.4 194.3L121.8 194.3L121.8 193.8L122.3 193.5L122 193.1L119.7 189.8L118.4 189.9L118 189.6L117.9 189.6L117.3 188.9L117 188.9L114.5 188.1L114.2 187.8L114.5 187.5L114.4 186.1L114.4 185.6L114.3 185.5L114.7 182.2L114.7 181.8L114.5 181.5L114.4 181.2L113.9 181L113.4 180.6L113.2 180.2L113 180L112.3 180.2L110.4 180.9L105.2 180.5L104.3 178.4L100.9 177.8L100.5 177.8L100.1 177.4z",
+  "Tripura": "M227.5 131L225.1 132.3L224.2 134.3L219.9 135.5L218.3 137L217.7 139.8L219.1 143.6L220.6 143.9L221.2 146L223.7 145.1L223.2 142.9L226.1 139.5L227.9 138.7L227.9 138.3L227.9 137.8L228.3 137.3L228.1 133.5L227.3 133.5z",
+  "Uttar Pradesh": "M109.2 124.6L109 124.7L109.1 124.8L109.3 125L109.4 125.7L109.7 125.6zM92.9 72L92.7 72L92.7 72.1L92.9 72.3L92.7 72.7L92.4 73.2L91.9 74L91.8 74.2L91.7 74.2L91.4 74.4L91.3 74.6L89.4 76.8L89.2 77.1L89.1 77.5L89 77.9L88.2 80.1L88.3 80.2L88.7 84.9L88.8 85.2L89.2 86.5L89.2 86.7L89.5 87.1L89.4 87.2L89.2 87.1L89.1 87.2L89.3 87.4L89.4 87.6L89.2 87.9L89.5 88.1L90.5 89.8L90.5 90L90.2 90.4L90.2 90.5L90.4 90.7L90.7 91L92 92.3L91.9 94.9L91.8 95.2L92.4 96.2L92.2 96.4L92.4 96.4L92.4 96.7L92.1 96.7L91.8 96.7L91.8 96.8L91.4 97.1L90.5 97.7L90.3 97.7L90.2 97.8L90.3 98.1L90.3 98.3L90.3 98.4L90.3 98.7L90.2 98.7L90.3 98.9L91.4 101.9L91.7 102.2L93 103.1L94.2 105.7L94.3 105.8L94.4 105.8L94.4 105.9L94.3 106L91.9 107L91.5 108.6L91.9 108.5L94.4 106.7L97.6 106.6L98.1 106.6L98.5 106.7L98.7 106.6L98.8 106.6L98.9 106.7L99.1 106.8L99 107L98.4 107.2L98.5 107.5L98.6 107.6L98.8 107.7L99.1 107.6L101.8 108.4L102.2 108.5L102.9 108.1L103.3 108.1L105.4 109.4L105.9 109.4L105.7 110L105.9 110.3L105.9 110.4L105.9 110.5L106.6 112.3L106.8 112.5L107 112.6L106.9 112.9L106.7 112.9L104.2 117.9L104.1 119.8L101.1 120.2L99.5 122.2L100.6 124.8L98.2 127.2L98.7 130.6L98.9 130.9L99.7 132.6L99.8 133L100.1 133.2L100.5 133.2L100.6 132.9L100.9 132.4L101.4 132.1L103.8 133.9L103.9 134.2L104.1 133.9L105.7 131.8L103.9 127.9L102.5 126.4L101.6 122.5L102.5 121.7L103.1 122.3L103.9 121.2L104.6 121.3L104.7 120.8L105.2 121.1L105.2 121.8L105.5 122.1L105.5 123.6L108 124.9L109 123.4L109.6 124.9L110.2 125.2L112.7 124.6L117.9 122.1L119.7 125.6L120.9 125.1L122.7 124.6L123.1 125.3L122.5 126.8L123.4 126.6L123.3 126.5L124.9 126.5L126.9 124.4L132.6 126.2L132.6 127.2L135.1 128L135 128L135.1 127.9L135.2 127.8L137.3 130.1L139.5 129L140.9 130.5L139.6 134.6L139.7 134.8L140.9 136.4L141 136.4L142.6 137.2L143.2 137.3L143.9 137.2L145.4 135.2L145.5 134.9L145.6 135L145.7 134.9L146.2 133L146.2 132.8L146.4 132.6L146.7 132.4L146.2 131.7L146.3 131.1L147.2 130.7L147.6 129.9L147.6 129.7L146.1 127.4L146 127.2L146.3 123.9L146.3 123.8L150.1 121.9L152.5 119.6L157.5 118.1L153.1 115.5L152.7 115.1L151.9 114.1L152.1 114L152.2 113.9L152.1 113.8L152 113.6L152.2 113.6L153.4 112.7L153.1 112.2L151 111.5L151 111.4L152.6 109.7L154.8 109.2L152.3 106.9L151 103.4L151.2 103L151.2 102.8L151.1 102.7L150.6 102.9L150.5 102.5L148.2 101.3L144.3 101.5L140.2 101L139.9 98.8L137.5 99.2L134 96.8L132.5 97.5L127.1 94L126.1 92.4L123.4 91.3L120 89.1L118.5 89.7L115.6 87.6L115.3 88.5L114.5 88.6L113.6 88L113.5 88L113.3 88L113.3 87.9L113.6 87.4L113.4 87.2L113.2 87.1L113.1 87.3L112.9 87.3L110.5 87.4L110.2 87.3L109.9 87.3L109.8 87.1L105.1 84.6L103.3 83L105.1 82L101.9 80.1L99.7 78L96.3 80.2L96 80.1L96.1 78.9L96 78.9L94.5 78.8L94.2 76.2L96 73.5z",
+  "Uttarakhand": "M115.6 87.6L116.3 85L117.5 84.6L117.2 81.9L119.5 78L123.7 74.2L120.5 71.2L117.1 70.2L116.1 68.2L113.9 66.3L111.4 66.6L108.6 64.3L106.5 61.5L105 63.4L101 64L100 63.1L95.7 64.5L95 66.4L94.9 66.5L94.3 66.4L94.3 66.7L93.9 68.5L94.1 68.7L94.9 70.5L94.9 70.8L94.6 71L93.4 71.5L93.2 71.7L92.9 71.7L92.7 72L92.9 72L96 73.5L94.2 76.2L94.5 78.8L96 78.9L96.1 78.9L96 80.1L96.3 80.2L99.7 78L101.9 80.1L105.1 82L103.3 83L105.1 84.6L109.8 87.1L109.9 87.3L110.2 87.3L110.5 87.4L112.9 87.3L113.1 87.3L113.2 87.1L113.4 87.2L113.6 87.4L113.3 87.9L113.3 88L113.5 88L113.6 88L114.5 88.6L115.3 88.5z",
+  "West Bengal": "M197 156.7L196.8 159.5L198.6 159.6zM205.3 112.8L205.2 112.6L205.2 112.7zM189.1 103.9L188.7 103.9L190.3 108.3L189.6 110.6L191.3 112.5L191.2 112.5L187.3 115.6L187.8 117.6L187.7 117.6L188.9 119L189 119L189.1 119.1L189.2 121.2L189.2 121.1L187.1 121.4L187 121.5L186.9 121.6L186.6 121.9L186.4 121.9L186.5 122L186.5 122.2L187.3 123L187.2 123.4L186.2 123.4L186.4 123.5L188.2 126.3L188.2 126.7L187.5 127.7L186.4 132.9L182.1 137.2L182 137.1L180 137.8L178.5 137.2L177.6 139.1L174.7 139.6L173.4 141.5L171.7 140.4L169.8 141.2L169.6 141.3L169.2 141.2L168.5 143.3L171.9 145.8L172.1 145.9L174.2 146.7L174.1 148.2L177.6 151L177.6 151.1L177.4 151.2L177.2 151.5L177.7 151.8L177.8 152.5L177.9 152.8L177.3 153.8L177 153.8L176.8 153.8L178.8 155.1L179 155.1L179.7 157.2L180 157.3L181.4 156.4L181.6 156.6L181.7 156.7L181.6 156.9L181.7 157.2L181.7 157.5L181.8 157.6L181.9 157.9L182 158L183.1 158.3L183.5 158.6L183.9 159.7L186.7 159.1L189.2 155.9L191.5 158.7L195.2 156.7L196.1 157.6L198.4 154L197 148.4L196.6 145L195.2 143.5L195.4 141.2L193.8 138.9L195.4 136.2L195 132.8L191.6 132.2L188.7 129.3L190.2 127.4L192.2 126.4L192.6 124.3L197.2 124.2L196.2 121.1L193.7 120.9L192.7 119.4L189.4 116.8L190.3 114.5L191.8 113.8L192.8 111.3L195.3 113.1L199 113L200.9 115.8L202.6 115.9L204.4 114.3L204.5 114.3L204.6 114.3L204.5 114.2L204.2 114.2L204.4 113.4L205.7 111.6L205.8 111.4L205.7 111.2L205.7 111L205.8 110.7L205.9 109.5L205.7 109L201.3 107.4L199 107.9L195.4 104.6L195.2 104.6L194.7 104.4L192.6 105.2L190.3 104.7L190 104.9L189.9 104.8L189.6 104.7L189.5 104.7L189.4 104.4z"
+};
+
 // Turn the lists above into names like "Kannauj, Uttar Pradesh"
 const districts = Object.entries(districtsByState).flatMap(
-  ([state, names]) => names.map((name) => name + ", " + state)
+  ([state, places]) => Object.keys(places).map((name) => name + ", " + state)
 );
 </script>
 
@@ -780,15 +885,43 @@ function showClues() {
   }
 }
 
+// ---------- How far away was the guess? ----------
+const directions = [
+  "north \u2191", "north-east \u2197", "east \u2192", "south-east \u2198",
+  "south \u2193", "south-west \u2199", "west \u2190", "north-west \u2196"
+];
+
+function placeOf(fullName) {
+  const [name, state] = fullName.split(", ");
+  return districtsByState[state][name];
+}
+
+// How to get from a guess to the answer, such as "210 km south"
+function hintFor(guess) {
+  const [north1, east1] = placeOf(guess);
+  const [north2, east2] = placeOf(puzzle.answer);
+  // One step north is about 111 km. A step east gets shorter further north.
+  const north = (north2 - north1) * 111.2;
+  const east = (east2 - east1) * 111.2 * Math.cos(((north1 + north2) / 2) * Math.PI / 180);
+  const km = Math.max(10, Math.round(Math.hypot(north, east) / 10) * 10);
+  // Turn the angle into one of eight directions
+  const angle = Math.atan2(east, north) * 180 / Math.PI;
+  return km.toLocaleString("en-IN") + " km " + directions[(Math.round(angle / 45) + 8) % 8];
+}
+
 // ---------- Show the wrong guesses so far ----------
 function showGuesses() {
   get("guessList").hidden = wrongGuesses.length === 0;
   get("guessList").replaceChildren(...wrongGuesses.map((fullName) => {
     const item = document.createElement("li");
+    const title = document.createElement("span");
+    const hint = document.createElement("b");
     const name = fullName.split(", ")[0];
     // A few names, such as Bilaspur, exist in two states. Only those need the state.
     const sameName = districts.filter((district) => district.startsWith(name + ", "));
-    item.textContent = sameName.length > 1 ? fullName : name;
+    title.textContent = sameName.length > 1 ? fullName : name;
+    hint.textContent = "go " + hintFor(fullName);
+    item.append(title, hint);
     return item;
   }));
 }
@@ -807,46 +940,107 @@ function matchRank(fullName, typed) {
   return 0;
 }
 
-// ---------- Show matching districts while the player types ----------
+// ---------- The district menu ----------
+// The district the player has picked but not guessed yet
+let chosen = "";
+
+function choose(name) {
+  chosen = name;
+  get("openPicker").textContent = name || "Choose a district";
+  get("openPicker").classList.toggle("chosen", name !== "");
+  get("guessButton").textContent = "Guess " + name.split(", ")[0];
+  get("guessButton").hidden = name === "";
+}
+
+// Adds one row to the menu
+function addRow(title, detail, action) {
+  const button = document.createElement("button");
+  const small = document.createElement("small");
+  button.type = "button";
+  small.textContent = detail;
+  button.append(title, small);
+  button.addEventListener("click", action);
+  get("matches").append(button);
+  return button;
+}
+
 function showMatches() {
   const typed = get("guessBox").value.trim().toLowerCase();
   get("matches").replaceChildren();
-  get("message").textContent = "";
-  if (typed === "") return;
+  get("matches").scrollTop = 0;
+
+  // Nothing typed yet: show the states, so players can browse without typing
+  if (typed === "") {
+    get("pickerNote").textContent = "Type a name, or pick a state to see its districts.";
+    Object.entries(districtsByState).forEach(([state, places]) => {
+      const count = Object.keys(places).length;
+      addRow(state, count + (count === 1 ? " district" : " districts"), () => {
+        get("guessBox").value = state;
+        showMatches();
+      });
+    });
+    return;
+  }
 
   // Best matches first: the name itself, then other names, then the state
   const found = districts
     .map((name) => ({ name: name, rank: matchRank(name, typed) }))
     .filter((match) => match.rank > 0)
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-
-  if (found.length === 0) {
-    get("message").textContent = "No district found. Check the spelling.";
-  }
+  get("pickerNote").textContent = found.length === 0
+    ? "No district found. Check the spelling."
+    : found.length + (found.length === 1 ? " district" : " districts");
 
   found.forEach(({ name }) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = name;
-    // If only another name matched, show it: "Kataka, Odisha (Cuttack)"
+    const [district, state] = name.split(", ");
+    // If only another name matched, show it: "Kataka (Cuttack)"
     const other = (otherNames[name] || []).find((n) => n.toLowerCase().startsWith(typed));
-    if (other && !name.toLowerCase().startsWith(typed)) button.textContent += " (" + other + ")";
-    button.addEventListener("click", () => makeGuess(name));
-    get("matches").append(button);
+    const title = other && !name.toLowerCase().startsWith(typed) ? district + " (" + other + ")" : district;
+    const row = addRow(title, state, () => {
+      choose(name);
+      get("picker").close();
+      get("guessButton").focus({ preventScroll: true });
+    });
+    row.disabled = wrongGuesses.includes(name);
   });
 }
 
+// Keep the menu above the phone's keyboard
+function fitPicker() {
+  if (!window.visualViewport) return;
+  get("picker").style.height = visualViewport.height + "px";
+  get("picker").style.top = visualViewport.offsetTop + "px";
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", fitPicker);
+  visualViewport.addEventListener("scroll", fitPicker);
+}
+
+get("openPicker").addEventListener("click", () => {
+  get("message").textContent = "";
+  get("guessBox").value = "";
+  showMatches();
+  get("picker").showModal();
+  fitPicker();
+  get("guessBox").focus();
+});
+get("pickerClose").addEventListener("click", () => get("picker").close());
+get("guessButton").addEventListener("click", () => makeGuess(chosen));
+// Scrolling the menu puts the keyboard away, which leaves more room for the names
+get("matches").addEventListener("touchmove", () => get("guessBox").blur(), { passive: true });
+// Enter picks the first district in the menu
+get("guessBox").addEventListener("keydown", (event) => {
+  const first = get("matches").querySelector("button:enabled");
+  if (event.key === "Enter" && get("guessBox").value.trim() !== "" && first) {
+    event.preventDefault();
+    first.click();
+  }
+});
+
 // ---------- Check a guess ----------
 function makeGuess(name) {
-  if (gameOver) return;
-
-  if (wrongGuesses.includes(name)) {
-    get("message").textContent = "You already tried " + name + ".";
-    return;
-  }
-
-  get("guessBox").value = "";
-  get("matches").replaceChildren();
+  if (gameOver || name === "" || wrongGuesses.includes(name)) return;
+  choose("");
 
   if (name === puzzle.answer) {
     endGame(true);
@@ -863,10 +1057,10 @@ function makeGuess(name) {
   }
 
   get("message").textContent =
-    "Not " + name + ". " + left + (left === 1 ? " guess" : " guesses") + " left.";
+    "Not " + name.split(", ")[0] + ". From there, go " + hintFor(name).replace(/ .$/, "") + ". " +
+    left + (left === 1 ? " guess" : " guesses") + " left.";
   showClues();
   showGuesses();
-  get("guessBox").focus();
 }
 
 // ---------- Finish the game ----------
@@ -896,6 +1090,10 @@ function endGame(won, restoring = false) {
   get("ending").hidden = false;
   get("shareArea").hidden = false;
   get("endingStreak").textContent = streakMessage();
+  const state = puzzle.answer.split(", ")[1];
+  const solvedHere = solvedDistricts().filter((name) => name.endsWith(", " + state)).length;
+  get("endingMap").textContent = won && solvedHere === 1 ? state + " is now lit on your India map." : "";
+  showMapButton();
   showStreakBadge();
   resultText = makeResultText(won);
   if (!isPast()) askForState();
@@ -1274,8 +1472,7 @@ function openPuzzle(day) {
   // Clear whatever the last puzzle left on the page
   for (const id of ["ending", "shareArea", "stateQuestion"]) get(id).hidden = true;
   for (const id of ["message", "shareMessage", "stateThanks"]) get(id).textContent = "";
-  get("guessBox").value = "";
-  get("matches").replaceChildren();
+  choose("");
   get("guessArea").hidden = false;
 
   get("dayLabel").textContent = "Puzzle " + day;
@@ -1285,6 +1482,7 @@ function openPuzzle(day) {
 
   restoreGame();
   showStreakBadge();
+  showMapButton();
   showClues();
   showGuesses();
   sendOnceToday(eventName() + " opened");
@@ -1294,6 +1492,64 @@ get("backToToday").addEventListener("click", () => {
   openPuzzle(todaysNumber);
   window.scrollTo(0, 0);
 });
+
+// ---------- The India map ----------
+// Every district the player has solved, from today's and past puzzles
+function solvedDistricts() {
+  return Object.values(savedGames).filter((game) => game.won).map((game) => game.answer);
+}
+
+function litStates() {
+  return new Set(solvedDistricts().map((name) => name.split(", ")[1]));
+}
+
+function showMapButton() {
+  get("openMap").textContent = "Your India map: " + litStates().size + " of " + Object.keys(stateShapes).length;
+}
+
+// Makes one shape for the drawing
+function drawShape(kind, details) {
+  const shape = document.createElementNS("http://www.w3.org/2000/svg", kind);
+  for (const [name, value] of Object.entries(details)) shape.setAttribute(name, value);
+  return shape;
+}
+
+function showMap() {
+  const lit = litStates();
+  get("mapCount").textContent = lit.size + " of " + Object.keys(stateShapes).length + " states and union territories lit";
+  get("mapName").textContent = "Tap a state to see its name";
+
+  get("mapShapes").replaceChildren(...Object.entries(stateShapes).map(([state, shape]) => {
+    const path = drawShape("path", { d: shape, class: lit.has(state) ? "lit" : "" });
+    path.addEventListener("click", () => {
+      get("mapShapes").querySelector(".picked")?.classList.remove("picked");
+      path.classList.add("picked");
+      path.parentNode.append(path);  // bring its outline to the front
+      get("mapName").textContent = state;
+    });
+    return path;
+  }));
+
+  // A dot turns the numbers in the district list into a place on the map
+  const dot = (name, kind) => {
+    const [north, east] = placeOf(name);
+    return drawShape("circle", { cx: (east - 67.5) * 9.2, cy: (37.6 - north) * 10, r: 3.4, class: kind });
+  };
+  const missed = gameOver ? [] : wrongGuesses;
+  get("mapDots").replaceChildren(
+    ...solvedDistricts().map((name) => dot(name, "won")),
+    ...missed.map((name) => dot(name, "missed"))
+  );
+  get("mapNote").textContent = missed.length > 0
+    ? "Red dots: your wrong guesses in this puzzle. Green dots: districts you've solved."
+    : "Solve a district to light up its state. Past puzzles count too.";
+}
+
+get("openMap").addEventListener("click", () => {
+  showMap();
+  get("mapBox").showModal();
+});
+get("mapClose").addEventListener("click", () => get("mapBox").close());
 
 // ---------- Calendar of past puzzles ----------
 // Turns 2026-12-26 into "26 December"
