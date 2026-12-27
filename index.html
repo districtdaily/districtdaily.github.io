@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DistrictDaily: guess today's Indian district</title>
 <meta name="description" content="One mystery Indian district a day. Five clues, five guesses, no login.">
+<!-- The small picture in the browser tab -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3124f'/%3E%3Cpath d='M12 56V30Q12 23 18 21Q19 13 26 13Q29 8 32 5Q35 8 38 13Q45 13 46 21Q52 23 52 30V56z' fill='%23fffaf2' stroke='%23f5a623' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='36' r='9' fill='%23f5a623'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#3b3f8c">
 
 <!-- The picture and text shown when someone shares the link, for example on WhatsApp.
@@ -114,7 +116,7 @@
     border: solid var(--marigold); border-width: 0 4px 4px;
   }
   .toran { height: 46px; margin: 0 -20px 12px; background: var(--toran) center top repeat-x; }
-  #gemLabel { margin: 0 0 6px; text-align: center; font-weight: 700; color: var(--leaf); }
+  #gemLabel { margin: 0 0 6px; text-align: center; text-wrap: balance; font-weight: 700; color: var(--leaf); }
   .intro { color: var(--muted); text-align: center; text-wrap: balance; }
 
   /* The clues: each number is a window that lights up when unlocked */
@@ -313,7 +315,7 @@
     <p id="pastText"></p>
     <div class="buttons"><button type="button" id="backToToday">Back to today's puzzle</button></div>
   </div>
-  <p id="gemLabel" hidden>Hidden gem: a lesser-known district</p>
+  <p id="gemLabel" hidden>Hidden gem: a lesser-known district, so you get the state early</p>
   <p class="intro">Name the Indian district. Each wrong guess unlocks an easier clue.</p>
 
   <ol id="clues"></ol>
@@ -422,7 +424,7 @@
      They come from the Local Government Directory map by NIC Bharatmaps, CC BY 4.0. -->
 <script>
 const districtsByState = {
-  "Andaman and Nicobar Islands": {"Nicobars": [7.0, 93.82], "North and Middle Andaman": [12.84, 92.87], "South Andamans": [11.52, 92.65]},
+  "Andaman and Nicobar Islands": {"Nicobars": [7.0, 93.82], "North and Middle Andaman": [12.84, 92.87], "Port Blair": [11.52, 92.65]},
   "Andhra Pradesh": {"Alluri Sitharama Raju": [18.05, 82.54], "Anakapalli": [17.66, 82.8], "Ananthapuramu": [14.78, 77.41], "Annamayya": [13.92, 78.83], "Bapatla": [15.94, 80.37], "Chittoor": [13.23, 78.9], "Dr. B.R. Ambedkar Konaseema": [16.65, 81.98], "East Godavari": [17.04, 81.72], "Eluru": [16.97, 81.19], "Guntur": [16.28, 80.47], "Kakinada": [17.16, 82.25], "Krishna": [16.27, 80.99], "Kurnool": [15.6, 77.54], "Markapuram": [15.62, 79.21], "NTR": [16.82, 80.25], "Nandyal": [15.48, 78.38], "Palnadu": [16.36, 79.81], "Parvathipuram Manyam": [18.75, 83.49], "Polavaram": [17.61, 81.69], "Prakasam": [15.59, 79.82], "Sri Potti Sriramulu Nellore": [14.69, 79.69], "Sri Sathya Sai": [14.14, 77.76], "Srikakulam": [18.58, 84.12], "Tirupati": [13.75, 79.72], "Visakhapatnam": [17.82, 83.29], "Vizianagaram": [18.28, 83.41], "West Godavari": [16.59, 81.59], "Y.S.R. Kadapa": [14.66, 78.65]},
   "Arunachal Pradesh": {"Anjaw": [28.07, 96.85], "Bichom": [27.32, 92.86], "Changlang": [27.36, 96.33], "Dibang Valley": [28.87, 95.91], "East Kameng": [27.62, 92.92], "East Siang": [28.05, 95.35], "Kamle": [27.71, 94.09], "Keyi Panyor": [27.5, 93.72], "Kra Daadi": [27.99, 93.7], "Kurung Kumey": [28.0, 93.21], "Leparada": [27.93, 94.72], "Lohit": [27.92, 96.3], "Longding": [26.86, 95.33], "Lower Dibang Valley": [28.26, 95.82], "Lower Siang": [27.78, 94.69], "Lower Subansiri": [27.62, 93.87], "Namsai": [27.69, 96.02], "Pakke Kessang": [27.11, 93.03], "Papum Pare": [27.27, 93.6], "Shi Yomi": [28.68, 94.26], "Siang": [28.42, 94.82], "Tawang": [27.66, 91.97], "Tirap": [27.03, 95.53], "Upper Siang": [28.83, 94.92], "Upper Subansiri": [28.29, 93.93], "West Kameng": [27.29, 92.39], "West Siang": [28.19, 94.62]},
   "Assam": {"Bajali": [26.51, 91.15], "Baksa": [26.67, 91.2], "Barpeta": [26.3, 90.97], "Biswanath": [26.81, 93.31], "Bongaigaon": [26.36, 90.62], "Cachar": [24.81, 92.85], "Charaideo": [27.07, 95.06], "Chirang": [26.66, 90.6], "Darrang": [26.44, 92.03], "Dhemaji": [27.59, 94.77], "Dhubri": [26.13, 90.13], "Dibrugarh": [27.37, 95.05], "Dima Hasao": [25.38, 93.03], "Goalpara": [26.05, 90.61], "Golaghat": [26.45, 93.83], "Hailakandi": [24.5, 92.59], "Hojai": [25.98, 92.98], "Jorhat": [26.71, 94.26], "Kamrup": [26.1, 91.41], "Kamrup Metro": [26.13, 91.88], "Karbi Anglong": [26.16, 93.4], "Kokrajhar": [26.49, 90.12], "Lakhimpur": [27.17, 94.14], "Majuli": [26.96, 94.2], "Marigaon": [26.28, 92.28], "Nagaon": [26.36, 92.75], "Nalbari": [26.37, 91.38], "Sivasagar": [26.97, 94.66], "Sonitpur": [26.76, 92.65], "South Salmara Mancachar": [25.76, 89.89], "Sribhumi": [24.58, 92.38], "Tamulpur": [26.65, 91.62], "Tinsukia": [27.58, 95.62], "Udalguri": [26.72, 92.03], "West Karbi Anglong": [25.85, 92.53]},
@@ -444,7 +446,7 @@ const districtsByState = {
   "Madhya Pradesh": {"Agar-Malwa": [23.83, 76.07], "Alirajpur": [22.31, 74.36], "Anuppur": [23.06, 81.68], "Ashoknagar": [24.61, 77.88], "Balaghat": [21.88, 80.36], "Barwani": [21.79, 75.02], "Betul": [21.88, 77.87], "Bhind": [26.42, 78.72], "Bhopal": [23.47, 77.39], "Burhanpur": [21.37, 76.37], "Chhatarpur": [24.8, 79.67], "Chhindwara": [22.22, 78.89], "Damoh": [23.81, 79.53], "Datia": [25.78, 78.58], "Dewas": [22.74, 76.46], "Dhar": [22.5, 75.1], "Dindori": [22.89, 81.05], "Guna": [24.56, 77.2], "Gwalior": [26.04, 78.15], "Harda": [22.23, 77.12], "Indore": [22.71, 75.78], "Jabalpur": [23.23, 79.98], "Jhabua": [22.89, 74.67], "Katni": [23.75, 80.4], "Khandwa (East Nimar)": [21.94, 76.57], "Khargone (West Nimar)": [21.92, 75.77], "Maihar": [24.23, 80.96], "Mandla": [22.64, 80.51], "Mandsaur": [24.2, 75.41], "Mauganj": [24.7, 81.92], "Morena": [26.41, 77.87], "Narmadapuram": [22.59, 77.99], "Narsimhapur": [22.94, 79.09], "Neemuch": [24.59, 75.14], "Niwari": [25.28, 78.75], "Pandhurna": [21.67, 78.67], "Panna": [24.42, 80.19], "Raisen": [23.22, 78.12], "Rajgarh": [23.86, 76.73], "Ratlam": [23.5, 75.09], "Rewa": [24.78, 81.45], "Sagar": [23.85, 78.76], "Satna": [24.67, 80.77], "Sehore": [22.99, 77.13], "Seoni": [22.32, 79.69], "Shahdol": [23.63, 81.47], "Shajapur": [23.38, 76.56], "Sheopur": [25.75, 77.01], "Shivpuri": [25.36, 77.79], "Sidhi": [24.22, 81.83], "Singrauli": [24.22, 82.42], "Tikamgarh": [24.88, 79.02], "Ujjain": [23.33, 75.67], "Umaria": [23.56, 80.97], "Vidisha": [23.89, 77.81]},
   "Maharashtra": {"Ahilyanagar": [19.21, 74.68], "Akola": [20.75, 77.06], "Amravati": [21.19, 77.57], "Beed": [18.95, 75.84], "Bhandara": [21.12, 79.76], "Buldhana": [20.51, 76.41], "Chandrapur": [20.12, 79.44], "Chhatrapati Sambhajinagar": [20.03, 75.28], "Dharashiv": [18.19, 76.04], "Dhule": [21.11, 74.6], "Gadchiroli": [19.79, 80.24], "Gondia": [21.17, 80.22], "Hingoli": [19.64, 77.1], "Jalgaon": [20.93, 75.49], "Jalna": [19.81, 75.98], "Kolhapur": [16.47, 74.16], "Latur": [18.37, 76.76], "Mumbai City": [18.99, 72.84], "Mumbai Suburban": [19.13, 72.88], "Nagpur": [21.18, 79.09], "Nanded": [19.11, 77.62], "Nandurbar": [21.55, 74.22], "Nashik": [20.26, 74.07], "Palghar": [19.79, 73.01], "Parbhani": [19.27, 76.69], "Pune": [18.57, 74.07], "Raigad": [18.51, 73.22], "Ratnagiri": [17.27, 73.45], "Sangli": [17.11, 74.77], "Satara": [17.67, 74.17], "Sindhudurg": [16.13, 73.74], "Solapur": [17.79, 75.48], "Thane": [19.36, 73.32], "Wardha": [20.8, 78.59], "Washim": [20.23, 77.22], "Yavatmal": [20.08, 78.16]},
   "Manipur": {"Bishnupur": [24.54, 93.8], "Chandel": [24.14, 94.01], "Churachandpur": [24.28, 93.61], "Imphal East": [24.83, 94.01], "Imphal West": [24.78, 93.87], "Jiribam": [24.7, 93.13], "Kakching": [24.44, 93.92], "Kamjong": [24.81, 94.43], "Kangpokpi": [24.99, 93.94], "Noney": [24.68, 93.46], "Pherzawl": [24.32, 93.22], "Senapati": [25.4, 94.12], "Tamenglong": [25.05, 93.55], "Tengnoupal": [24.41, 94.23], "Thoubal": [24.61, 94.01], "Ukhrul": [25.21, 94.42]},
-  "Meghalaya": {"East Garo Hills": [25.62, 90.63], "East Jaintia Hills": [25.26, 92.47], "East Khasi Hills": [25.39, 91.8], "Eastern West Khasi Hills": [25.63, 91.57], "North Garo Hills": [25.85, 90.66], "Ri Bhoi": [25.87, 91.88], "South Garo Hills": [25.3, 90.59], "South West Garo Hills": [25.44, 89.99], "South West Khasi Hills": [25.31, 91.24], "West Garo Hills": [25.64, 90.19], "West Jaintia Hills": [25.48, 92.29], "West Khasi Hills": [25.58, 91.1]},
+  "Meghalaya": {"East Garo Hills": [25.62, 90.63], "East Jaintia Hills": [25.26, 92.47], "Shillong": [25.39, 91.8], "Eastern West Khasi Hills": [25.63, 91.57], "North Garo Hills": [25.85, 90.66], "Ri Bhoi": [25.87, 91.88], "South Garo Hills": [25.3, 90.59], "South West Garo Hills": [25.44, 89.99], "South West Khasi Hills": [25.31, 91.24], "West Garo Hills": [25.64, 90.19], "West Jaintia Hills": [25.48, 92.29], "West Khasi Hills": [25.58, 91.1]},
   "Mizoram": {"Aizawl": [23.81, 92.85], "Champhai": [23.2, 93.27], "Hnahthial": [22.94, 92.98], "Khawzawl": [23.48, 93.16], "Kolasib": [24.16, 92.73], "Lawngtlai": [22.44, 92.77], "Lunglei": [22.98, 92.65], "Mamit": [23.75, 92.46], "Saitual": [23.9, 93.16], "Serchhip": [23.31, 92.94], "Siaha": [22.29, 93.0]},
   "Nagaland": {"Chumoukedima": [25.76, 93.79], "Dimapur": [25.9, 93.75], "Kiphire": [25.84, 94.82], "Kohima": [25.71, 94.09], "Longleng": [26.56, 94.8], "Meluri": [25.64, 94.67], "Mokokchung": [26.47, 94.53], "Mon": [26.68, 95.02], "Niuland": [25.85, 93.91], "Noklak": [26.11, 95.03], "Peren": [25.5, 93.61], "Phek": [25.66, 94.34], "Shamator": [26.14, 94.95], "Tseminyu": [25.94, 94.16], "Tuensang": [26.22, 94.77], "Wokha": [26.19, 94.19], "Zunheboto": [25.99, 94.48]},
   "Odisha": {"Anugola": [20.99, 84.91], "Balangir": [20.59, 83.17], "Baleshwar": [21.49, 86.91], "Baragada": [21.22, 83.35], "Bhadrak": [20.98, 86.63], "Boudh": [20.64, 84.17], "Debagada": [21.47, 84.79], "Dhenkanal": [20.83, 85.52], "Gajapati": [19.18, 84.16], "Ganjam": [19.62, 84.67], "Jagatsinghapur": [20.22, 86.34], "Jajpur": [20.86, 86.15], "Jharsuguda": [21.81, 83.95], "Kalahandi": [19.87, 83.11], "Kandhamala": [20.13, 84.05], "Kataka": [20.45, 85.7], "Kendrapada": [20.55, 86.61], "Kendujhar": [21.54, 85.7], "Khordha": [20.09, 85.51], "Koraput": [18.81, 82.72], "Malkangiri": [18.26, 81.95], "Mayurbhanj": [21.9, 86.41], "Nabarangpur": [19.58, 82.33], "Nayagada": [20.21, 85.0], "Nuapada": [20.47, 82.58], "Puri": [19.88, 85.73], "Rayagada": [19.36, 83.51], "Sambalpur": [21.45, 84.27], "Subarnapur": [20.93, 83.82], "Sundaragada": [22.06, 83.94]},
@@ -463,6 +465,12 @@ const districtsByState = {
 // Old names, other spellings and main cities, so players can find a district
 // by the name they know.
 const otherNames = {
+  "Shimla, Himachal Pradesh": ["Simla"],
+  "Wayanad, Keralam": ["Wynad"],
+  "Kangra, Himachal Pradesh": ["Dharamshala"],
+  "North Goa, Goa": ["Panaji", "Panjim"],
+  "West Tripura, Tripura": ["Agartala"],
+  "Lakshadweep, Lakshadweep": ["Kavaratti"],
   "Ahilyanagar, Maharashtra": ["Ahmednagar"],
   "Alappuzha, Keralam": ["Alleppey"],
   "Amroha, Uttar Pradesh": ["Jyotiba Phule Nagar"],
@@ -496,7 +504,7 @@ const otherNames = {
   "Dharashiv, Maharashtra": ["Osmanabad"],
   "Dima Hasao, Assam": ["North Cachar Hills"],
   "Dr. B.R. Ambedkar Konaseema, Andhra Pradesh": ["Amalapuram"],
-  "East Khasi Hills, Meghalaya": ["Shillong"],
+  "Shillong, Meghalaya": ["East Khasi Hills"],
   "East Singhbhum, Jharkhand": ["Jamshedpur"],
   "Ernakulam, Keralam": ["Kochi", "Cochin"],
   "Ferozepur, Punjab": ["Firozpur"],
@@ -517,9 +525,9 @@ const otherNames = {
   "Jalore, Rajasthan": ["Jalor"],
   "Jangoan, Telangana": ["Jangaon"],
   "Kabeerdham, Chhattisgarh": ["Kawardha", "Kabirdham"],
-  "Kachchh, Gujarat": ["Kutch"],
+  "Kachchh, Gujarat": ["Kutch", "Cutch"],
   "Kalaburagi, Karnataka": ["Gulbarga"],
-  "Kamrup Metro, Assam": ["Guwahati"],
+  "Kamrup Metro, Assam": ["Guwahati", "Gauhati"],
   "Kancheepuram, Tamil Nadu": ["Kanchipuram"],
   "Kandhamala, Odisha": ["Kandhamal"],
   "Kanniyakumari, Tamil Nadu": ["Kanyakumari"],
@@ -575,7 +583,7 @@ const otherNames = {
   "Siaha, Mizoram": ["Saiha"],
   "Sivasagar, Assam": ["Sibsagar"],
   "Sonipat, Haryana": ["Sonepat"],
-  "South Andamans, Andaman and Nicobar Islands": ["Port Blair"],
+  "Port Blair, Andaman and Nicobar Islands": ["South Andamans", "Sri Vijaya Puram"],
   "Sri Potti Sriramulu Nellore, Andhra Pradesh": ["SPSR"],
   "Sri Sathya Sai, Andhra Pradesh": ["Puttaparthi"],
   "Sribhumi, Assam": ["Karimganj"],
@@ -678,47 +686,25 @@ const puzzles = [
   },
   // Day 2
   {
-    answer: "Kolhapur, Maharashtra",
+    answer: "Indore, Madhya Pradesh",
     clues: [
-      "The golden jaggery made here is praised for its distinctive taste.",
-      "A famous meal here comes with two gravies, one red and one white.",
-      "A ruler here made primary school free and compulsory in 1917.",
-      "Its best-known temple is for Goddess Mahalakshmi.",
-      "A well-known style of handmade leather chappal is named after this place."
+      "A cricket team from here won the Ranji Trophy in 1946, 1948, 1951 and 1953.",
+      "Dr. B. R. Ambedkar was born in an army town in this district.",
+      "In 2009, this became the only Indian city with both an IIT and an IIM.",
+      "A jewellery market here turns into a street food market at night.",
+      "It was ranked India's cleanest city eight years in a row."
     ],
-    fact: "Kolhapuri chappals are not only from Kolhapur. Eight districts in Maharashtra and Karnataka share the right to use the name.",
+    fact: "Navi Mumbai ended Indore's eight-year run as India's cleanest city in November 2026.",
     sources: [
-      "Clue 1: https://www.origin-gi.com/wp-content/uploads/2017/01/181-kolhapur-jaggery.pdf",
-      "Clue 1: https://www.chinimandi.com/maharashtra-kolhapurs-iconic-jaggery-industry-battles-challenges-to-keep-its-sweet-legacy-alive/",
-      "Clue 2: https://www.incredibleindia.gov.in/en/maharashtra/kolhapur",
-      "Clue 3: https://www.gktoday.in/shahu-maharaj-and-non-brahmin-reform/",
-      "Clue 3: https://www.thegoan.net/goa-news/chhatrapati-shahu-maharaj-leader-known-for-thinking-ahead-of-his-time/115127.html",
-      "Clue 4: https://sakalam.org/temples/shri-mahalakshmi-temple-kolhapur/",
-      "Clue 5 and fact: https://www.gktoday.in/gi-tag-namma-kolhapuri-chappals/"
+      "Clue 1 (team): https://www.pressreader.com/india/hindustan-times-delhi/20220625/282243784274171",
+      "Clue 1 (years): https://www.crictracker.com/ranji-trophy-winners-and-runners-list/?amp=1",
+      "Clue 2: https://etvbharat.com/en/!bharat/rajnath-singh-reaches-mhow-to-attend-army-event-pays-tribute-to-ambedkar-enn24122902957",
+      "Clue 3: https://www.business-standard.com/article/economy-policy/indore-becomes-only-city-to-have-both-iim-and-iit-109021700168_1.html",
+      "Clue 4: https://thebetterindia.com/58374/sarafa-bazaar-night-market-indore",
+      "Clue 5 and fact: https://www.indiatvnews.com/news/india/indore-loses-cleanest-city-title-after-8-years-as-navi-mumbai-emerges-winner-in-swachh-survekshan-awards-2026-11-11-1059204"
     ]
   },
   // Day 3
-  {
-    answer: "Kannauj, Uttar Pradesh",
-    clues: [
-      "This place is a well-known market for tobacco.",
-      "The Ganga flows along this district.",
-      "An emperor moved his capital here about 1,400 years ago.",
-      "Craftspeople here bottle the smell of first rain on dry soil.",
-      "It is called the perfume capital of India."
-    ],
-    fact: "The name of Kannauj's traditional perfume is officially protected. Its rain-scented attar, mitti attar, is made by distilling baked clay.",
-    // Sources are for you, not the player. Open and read each one.
-    sources: [
-      "Clues 1, 2 and 3: https://kannauj.dcourts.gov.in/?p=5859",
-      "Clue 3, dates: https://www.worldhistory.org/Pushyabhuti_Dynasty/",
-      "Clue 4 and fact: https://www.nationalgeographic.com/travel/article/how-did-kannauj-become-a-perfume-capital",
-      "Clue 5: https://www.nationalgeographic.com/travel/article/how-did-kannauj-become-a-perfume-capital",
-      "Clue 4 and fact: https://www.thebetterindia.com/59606/scent-rain-mitti-attar-kannauj",
-      "Fact, protected name: https://search.ipindia.gov.in/GIRPublic/Application/Details/157"
-    ]
-  },
-  // Day 4
   {
     answer: "Mysuru, Karnataka",
     clues: [
@@ -738,6 +724,27 @@ const puzzles = [
       "Clue 4: https://theculturetrip.com/asia/india/articles/why-mysore-mysuru-india-is-a-top-destination-for-ashtanga-yoga",
       "Clue 5: https://karnatakatourism.org/experiences/mysore-palace-amba-vilas-palace-mysuru",
       "Fact: https://www.deccanherald.com/india/karnataka/mysuru/mysuru-palace-spruces-up-for-dasara-defunct-bulbs-replaced-for-illumination-3722015"
+    ]
+  },
+  // Day 4
+  {
+    answer: "Kannauj, Uttar Pradesh",
+    clues: [
+      "This place is a well-known market for tobacco.",
+      "The Ganga flows along this district.",
+      "An emperor moved his capital here about 1,400 years ago.",
+      "Craftspeople here bottle the smell of first rain on dry soil.",
+      "It is called the perfume capital of India."
+    ],
+    fact: "The name of Kannauj's traditional perfume is officially protected. Its rain-scented attar, mitti attar, is made by distilling baked clay.",
+    // Sources are for you, not the player. Open and read each one.
+    sources: [
+      "Clues 1, 2 and 3: https://kannauj.dcourts.gov.in/?p=5859",
+      "Clue 3, dates: https://www.worldhistory.org/Pushyabhuti_Dynasty/",
+      "Clue 4 and fact: https://www.nationalgeographic.com/travel/article/how-did-kannauj-become-a-perfume-capital",
+      "Clue 5: https://www.nationalgeographic.com/travel/article/how-did-kannauj-become-a-perfume-capital",
+      "Clue 4 and fact: https://www.thebetterindia.com/59606/scent-rain-mitti-attar-kannauj",
+      "Fact, protected name: https://search.ipindia.gov.in/GIRPublic/Application/Details/157"
     ]
   },
   // Day 5
@@ -799,17 +806,446 @@ const puzzles = [
       "Clue 3, January: https://theculturetrip.com/asia/india/articles/the-best-things-to-see-and-do-in-madurai-tamil-nadu",
       "Clues 4 and 5: https://scope2025.tce.edu/MDU/index"
     ]
+  },
+  // Day 8
+  {
+    answer: "Amritsar, Punjab",
+    clues: [
+      "In the 1800s, weavers from Kashmir made this place a centre of the shawl trade.",
+      "Craftspeople in a town here hammer brass and copper into kitchen pots by hand.",
+      "The world's first museum about the 1947 Partition opened here.",
+      "Crowds come here in the evening to watch soldiers lower the flag at the border.",
+      "It is home to the Golden Temple, whose free kitchen serves thousands of people daily."
+    ],
+    fact: "Maharaja Ranjit Singh had the upper part of the Golden Temple covered in gold in 1830.",
+    sources: [
+      "Clue 1: https://www.tribuneindia.com/news/features/the-wonder-that-was-amritsar-73267",
+      "Clue 2: https://ich.unesco.org/en/RL/00845",
+      "Clue 3: https://www.theartnewspaper.com/2017/08/17/indias-new-partition-museum-opens-near-pakistani-border",
+      "Clue 4: https://incredibleindia.gov.in/en/punjab/amritsar/attari-wagah-border",
+      "Clue 5 and fact: https://www.incredibleindia.gov.in/en/punjab/amritsar/25-top-amritsar-experiences-you-must"
+    ]
+  },
+  // Day 9
+  {
+    answer: "Srinagar, Jammu and Kashmir",
+    clues: [
+      "Craftspeople here turn mashed paper into painted bowls and vases.",
+      "Farmers here sell vegetables from their boats at dawn.",
+      "An emperor had a garden built here for his wife in 1619.",
+      "Asia's largest tulip garden opens here every spring.",
+      "It is famous for Dal Lake, with its houseboats and shikara rides."
+    ],
+    fact: "Srinagar joined UNESCO's list of Creative Cities in 2021 for its crafts and folk art.",
+    sources: [
+      "Clue 1: https://www.thekashmirmonitor.net/part-iii-zadibal-unesco-creative-cities-here-is-what-you-get-to-see-during-srinagar-craft-safari",
+      "Clue 2: https://www.outlookindia.com/traveller/regulars/floating-markets-srinagar/",
+      "Clue 3: https://www.incredibleindia.gov.in/en/jammu-and-kashmir/srinagar/shalimar-bagh",
+      "Clue 4: https://www.newsonair.gov.in/asias-largest-tulip-garden-in-srinagar-opens-for-visitors-in-jammu-kashmir",
+      "Clue 5: https://www.incredibleindia.gov.in/en/jammu-and-kashmir/srinagar",
+      "Fact: https://www.lokmattimes.com/national/srinagar-joins-unesco-creative-cities-network-2021-as-city-of-craft-and-folk-art/amp"
+    ]
+  },
+  // Day 10
+  {
+    answer: "Kolhapur, Maharashtra",
+    clues: [
+      "The golden jaggery made here is praised for its distinctive taste.",
+      "A famous meal here comes with two gravies, one red and one white.",
+      "A ruler here made primary school free and compulsory in 1917.",
+      "Its best-known temple is for Goddess Mahalakshmi.",
+      "A well-known style of handmade leather chappal is named after this place."
+    ],
+    fact: "Kolhapuri chappals are not only from Kolhapur. Eight districts in Maharashtra and Karnataka share the right to use the name.",
+    sources: [
+      "Clue 1: https://www.origin-gi.com/wp-content/uploads/2017/01/181-kolhapur-jaggery.pdf",
+      "Clue 1: https://www.chinimandi.com/maharashtra-kolhapurs-iconic-jaggery-industry-battles-challenges-to-keep-its-sweet-legacy-alive/",
+      "Clue 2: https://www.incredibleindia.gov.in/en/maharashtra/kolhapur",
+      "Clue 3: https://www.gktoday.in/shahu-maharaj-and-non-brahmin-reform/",
+      "Clue 3: https://www.thegoan.net/goa-news/chhatrapati-shahu-maharaj-leader-known-for-thinking-ahead-of-his-time/115127.html",
+      "Clue 4: https://sakalam.org/temples/shri-mahalakshmi-temple-kolhapur/",
+      "Clue 5 and fact: https://www.gktoday.in/gi-tag-namma-kolhapuri-chappals/"
+    ]
+  },
+  // Day 11
+  {
+    answer: "Darjeeling, West Bengal",
+    clues: [
+      "A school for mountain climbers opened here in 1954, after Everest was first climbed.",
+      "The zoo here is known for breeding red pandas and snow leopards.",
+      "Visitors wake up early here to see the sun rise over the world's third-highest mountain.",
+      "A small train climbs the hills here using loops and zigzags.",
+      "One of the world's most famous teas is named after this place."
+    ],
+    fact: "The Darjeeling toy train opened in 1881 and is now a UNESCO World Heritage Site.",
+    sources: [
+      "Clue 1: https://darjeeling.gov.in/?p=27842",
+      "Clue 2: https://www.incredibleindia.gov.in/en/west-bengal/darjeeling/padmaja-naidu-himalayan-zoological-park",
+      "Clue 3: https://www.incredibleindia.gov.in/en/west-bengal/darjeeling/tiger-hill",
+      "Clue 4 and fact: https://www.incredibleindia.gov.in/en/west-bengal/darjeeling/darjeeling-himalayan-railway",
+      "Clue 5: https://www.wipo.int/ipadvantage/en/details.jsp?id=2540"
+    ]
+  },
+  // Day 12
+  {
+    answer: "Almora, Uttarakhand",
+    hiddenGem: true,
+    clues: [
+      "Families of coppersmiths have made pots by hand here for generations.",
+      "The scientist who found the malaria parasite in mosquitoes was born here.",
+      "Swami Vivekananda meditated on a ridge here in the 1890s.",
+      "More than 125 old temples to Lord Shiva stand together in one place here.",
+      "Its best-known sweet is bal mithai, a brown fudge covered in tiny sugar balls."
+    ],
+    fact: "Ronald Ross, who was born in Almora, won the Nobel Prize in 1902 for his work on malaria.",
+    sources: [
+      "Clue 1: https://ruralindiaonline.org/article/tamta-the-coppersmiths-of-uttarakhand",
+      "Clue 1, by hand: https://www.villagesquare.in/?p=28487",
+      "Clue 2 and fact: https://www.nobelprize.org/prizes/medicine/1902/ross/facts/",
+      "Clue 3: https://www.thebetterindia.com/69252/kasar-devi-uttarakhnad-bob-dylan-george-harrison-nehru/",
+      "Clue 4: https://www.incredibleindia.gov.in/en/uttarakhand/almora/jageshwar-dham",
+      "Clue 5: https://www.goya.in/blog/almoras-legendary-baal-mithai"
+    ]
+  },
+  // Day 13
+  {
+    answer: "Kachchh, Gujarat",
+    clues: [
+      "Greater flamingos gather to breed in this district.",
+      "Ruins of a 4,500-year-old city with large water tanks lie here.",
+      "Women here are known for embroidery with tiny mirrors.",
+      "This was the district worst hit by the Republic Day earthquake of 2001.",
+      "A festival is held every winter beside its white salt desert, the Rann."
+    ],
+    fact: "About half of Kachchh district is salty desert.",
+    sources: [
+      "Clue 1: https://forests.gujarat.gov.in/kutch-desert-sanctuary.htm",
+      "Clue 2: https://www.indiawaterportal.org/technology/dholaviras-water-wisdom-what-a-4500-year-old-city-teaches-modern-india-about-managing-scarcity",
+      "Clue 3: https://www.incredibleindia.gov.in/en/gujarat/dwarka/kutch-embroidery",
+      "Clue 4: https://theprint.in/india/25-years-on-gujarat-recalls-deadly-2001-quake-and-the-long-road-to-recovery/2836403",
+      "Clue 5: https://www.outlooktraveller.com/responsible-tourism/rann-utsav-2026-27-everything-you-need-to-know-before-visiting-kutch",
+      "Fact: https://kachchh.nic.in/?p=1532"
+    ]
+  },
+  // Day 14
+  {
+    answer: "Puri, Odisha",
+    clues: [
+      "A town here is known for umbrellas and canopies made from bright patchwork cloth.",
+      "In one village here, every home has an artist.",
+      "Boats take visitors to look for dolphins in a big lagoon here.",
+      "A temple here is built like the sun god's giant stone chariot.",
+      "Huge wooden chariots are pulled through its streets every year for Lord Jagannath."
+    ],
+    fact: "Puri's chariots are built new every year. Some of the old wood goes to the temple kitchen.",
+    sources: [
+      "Clues 1 and 3: https://puri.odisha.gov.in/en/tourism/places-of-interest",
+      "Clue 1, canopies: https://incredibleindia.gov.in/en/odisha/bhubaneswar/pipili",
+      "Clue 2: https://thebetterindia.com/culture/award-wining-raghurajpur-odisha-traditional-art-village-pattachitra-11438679",
+      "Clues 3 and 5: https://odishatourism.gov.in/content/dam/tourism/odishatourismbrochures/Puri&Konark.pdf",
+      "Clue 4: https://www.incredibleindia.gov.in/en/odisha/puri/konark-temple",
+      "Clue 5 and fact: https://www.deccanherald.com/india/these-craftsmen-make-identical-jagannath-chariots-each-year-without-manuals-or-modern-machines-1121861.html"
+    ]
+  },
+  // Day 15
+  {
+    answer: "Hyderabad, Telangana",
+    clues: [
+      "Workshops here make bangles from lac and cover them with small stones.",
+      "A ruler of this place is said to have used a huge diamond as a paperweight.",
+      "Every hour, visitors at a museum here gather to see a tiny figure strike a clock's bell.",
+      "People here eat haleem to break their fast during Ramzan.",
+      "It is home to the Charminar and a famous biryani."
+    ],
+    fact: "The Charminar was built in 1591.",
+    sources: [
+      "Clue 1: https://telanganatourism.gov.in/blog/exquisite-lac-bangles-of-hyderabad.html",
+      "Clue 2: https://livehistoryindia.com/story/cover-story/diamond-in-a-shoe-the-jacob-diamond",
+      "Clue 3: https://www.timeout.com/india/news/hyderabads-ultimate-treasure-chest-turns-75-a-relook-at-salar-jung-museum-061526",
+      "Clues 4 and 5, and fact: https://telanganatourism.gov.in/partials/about/33-districts-of-telangana/hyderabad.html"
+    ]
+  },
+  // Day 16
+  {
+    answer: "Shimla, Himachal Pradesh",
+    clues: [
+      "An American settled here and started the area's apple farming over 100 years ago.",
+      "One of Asia's oldest ice skating rinks opened here in 1920.",
+      "India and Pakistan signed an agreement here in 1972.",
+      "A mountain train passes through more than 100 tunnels to get here.",
+      "It was the summer capital of British India."
+    ],
+    fact: "The railway from Kalka to Shimla has 102 tunnels and 864 bridges, and is a UNESCO World Heritage Site.",
+    sources: [
+      "Clue 1: https://www.business-standard.com/article/pti-stories/satyanand-stokes-remembered-to-mark-100-yrs-of-apple-116110600734_1.html",
+      "Clue 1, Shimla hills: https://www.siasat.com/the-american-who-introduced-apple-farming-in-india-revitalised-economy-3320723/",
+      "Clue 2: https://www.outlooktraveller.com/whats-new/this-104-year-old-ice-skating-rink-in-shimla-is-now-open-for-visitors",
+      "Clue 3: https://www.stimson.org/1972/simla-agreement/",
+      "Clues 4 and 5, and fact: https://theculturetrip.com/asia/india/articles/kalka-shimla-toy-train-the-most-beautiful-railway-journey-on-earth"
+    ]
+  },
+  // Day 17
+  {
+    answer: "Visakhapatnam, Andhra Pradesh",
+    clues: [
+      "The remains of an old Buddhist centre with 26 structures were found near here.",
+      "In 1948, Prime Minister Nehru launched a big ship that was built here.",
+      "A real submarine on the beach here is now a museum.",
+      "The navy's Eastern Command has its headquarters here.",
+      "People call it Vizag, or the City of Destiny."
+    ],
+    fact: "The submarine on the beach, INS Kursura, was built in the Soviet Union and retired in 2001.",
+    sources: [
+      "Clues 1, 3 and 5: https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam",
+      "Clue 4: https://indiannavy.nic.in/content/enc-data",
+      "Clue 2: https://yovizag.com/75-years-of-ss-jala-usha-tracing-the-origins-of-the-first-ever-visakhapatnam-made-steamship",
+      "Clue 3 and fact: https://visakhapatnam.ap.gov.in/importance/global/"
+    ]
+  },
+  // Day 18
+  {
+    answer: "Nalanda, Bihar",
+    clues: [
+      "A crisp sweet from here is made of 12 to 16 very thin sheets of dough.",
+      "An ancient stone wall here was once about 40 km long.",
+      "The first Buddhist Council was held here after the Buddha's death.",
+      "Pilgrims bathe in hot springs at the foot of a hill here.",
+      "Students came from China, Korea and Persia to its ancient university."
+    ],
+    fact: "The ruins of Nalanda's ancient university became a World Heritage Site in 2016.",
+    sources: [
+      "Clue 1: https://www.gktoday.in/question/silao-khaja-a-popular-sweet-and-gi-protected-product-of-bihar-belongs-to-which-of-these-districts",
+      "Clues 2 and 4: https://betastate.bihar.gov.in/nalanda",
+      "Clues 2 and 3: https://bstdc.bihar.gov.in/rajgir.htm",
+      "Clue 3: https://www.outlookindia.com/traveller/destinations/bihar-quick-guide-rajgir-nalanda/",
+      "Clue 5 and fact: https://livehistoryindia.com/story/amazing-india/nalanda"
+    ]
+  },
+  // Day 19
+  {
+    answer: "Bastar, Chhattisgarh",
+    hiddenGem: true,
+    clues: [
+      "Artisans here use wax to shape small metal figures.",
+      "People here make a spicy chutney from red ants.",
+      "Dussehra here lasts about 75 days, and no Ravana is burnt.",
+      "One of India's widest waterfalls is in this district.",
+      "Its headquarters is the town of Jagdalpur."
+    ],
+    fact: "In the monsoon, Bastar's Chitrakote waterfall spreads to nearly 300 metres wide.",
+    sources: [
+      "Clue 1: https://www.incredibleindia.gov.in/en/chhattisgarh/bastar-dhokra",
+      "Clue 2: https://www.goya.in/blog/chapda-chutney-the-cultural-curative-restorative-and-oomphy-dip-from-chhattisgarh",
+      "Clues 3 and 5: https://www.incredibleindia.gov.in/en/festivals-and-events/chhattisgarh/bastar-dussehra",
+      "Clue 4 and fact: https://incredibleindia.gov.in/en/chhattisgarh/jagdalpur/chitrakote-waterfalls"
+    ]
+  },
+  // Day 20
+  {
+    answer: "Wayanad, Keralam",
+    clues: [
+      "Caves here have carvings that are thousands of years old.",
+      "Coffee is grown here in the shade of forest trees.",
+      "India's largest earthen dam is in this district.",
+      "A heart-shaped lake lies on the way up its highest peak.",
+      "This cool hill district is often called the Ooty of Kerala."
+    ],
+    fact: "The carvings in Wayanad's Edakkal Caves may date back to 6000 BC.",
+    sources: [
+      "All clues and fact: https://www.incredibleindia.gov.in/en/kerala/wayanad",
+      "Clues 1, 3 and 4: https://www.keralatourism.org/destination/wayanad-district/373"
+    ]
+  },
+  // Day 21
+  {
+    answer: "Udaipur, Rajasthan",
+    clues: [
+      "People mined and smelted zinc here more than 2,000 years ago.",
+      "A ten-day crafts festival is held in a village of huts here every December.",
+      "Parts of a 1983 James Bond film were shot here.",
+      "A palace here covers an island and seems to float on a lake.",
+      "It is called the City of Lakes."
+    ],
+    fact: "The James Bond film shot in Udaipur was Octopussy, starring Roger Moore.",
+    sources: [
+      "Clue 1: https://udaipurtimes.com/news/zawar-udaipur-heritage-site/cid10252526.htm",
+      "Clue 1, date: https://geographyandyou.com/geoheritage-sites/zawar-worlds-oldest-zinc-mining-and-metallurgy-site",
+      "Clue 2: https://www.incredibleindia.gov.in/en/rajasthan/udaipur/shilpgram",
+      "Clues 3, 4 and 5, and fact: https://www.outlooktraveller.com/destinations/india/bonding-in-udaipur-discovering-the-city-of-lakes-with-james-bond"
+    ]
+  },
+  // Day 22
+  {
+    answer: "Shillong, Meghalaya",
+    clues: [
+      "This place has long been called the rock music capital of India.",
+      "A village in this district is known as one of the cleanest in Asia.",
+      "People here weave living tree roots into bridges.",
+      "One of the wettest places on Earth is in this district.",
+      "The British called this hill city the Scotland of the East."
+    ],
+    fact: "Shillong is the main city of East Khasi Hills district. The village of Mawsynram, also in this district, is known as the wettest place on Earth.",
+    sources: [
+      "Clue 1: https://www.outlookindia.com/traveller/why-do-music-concerts-happen-in-shillong",
+      "Clues 2 and 3: https://www.incredibleindia.gov.in/en/meghalaya/cherrapunjee/mawlynnong-village",
+      "Clues 4 and 5, and fact: https://www.outlookindia.com/traveller/ot-getaway-guides/3-places-visit-meghalaya/"
+    ]
+  },
+  // Day 23
+  {
+    answer: "Leh, Ladakh",
+    clues: [
+      "Villagers near here build tall cones of ice in winter to water their fields in spring.",
+      "A white Buddhist dome on a hill here was built in 1991 with help from a Japanese monk.",
+      "An empty nine-storey royal palace from the 1630s looks over the town here.",
+      "Many visitors get a headache at first because the air here is so thin.",
+      "It is Ladakh's main town, once a busy stop for trade caravans."
+    ],
+    fact: "Nobody has lived in Leh Palace since 1846, when the royal family was moved to Stok.",
+    sources: [
+      "Clue 1: https://www.eco-business.com/news/ladakhi-villagers-invent-new-ice-stupa-water-storage/",
+      "Clue 2: https://www.incredibleindia.gov.in/en/ladakh/leh/shanti-stupa",
+      "Clues 3, 4 and 5, and fact: https://www.incredibleindia.gov.in/en/ladakh/leh"
+    ]
+  },
+  // Day 24
+  {
+    answer: "Nashik, Maharashtra",
+    clues: [
+      "Indian banknotes are printed here.",
+      "An onion market in this district is often called the largest in Asia.",
+      "The man called the father of Indian cinema was born in this district.",
+      "It is known as the wine capital of India.",
+      "It hosts the Kumbh Mela on the banks of the Godavari."
+    ],
+    fact: "A 2013 count found that 22 of India's 46 wineries were in Nashik.",
+    sources: [
+      "Clues 1 and 4, and fact: https://nashik.gov.in/about-district/economy/",
+      "Clue 2: https://www.uniindia.com/west-india/asias-largest-onion-market-where-is-it-and-what-are-the-current-prices/187360",
+      "Clue 3: https://m.thewire.in/article/film/of-dadasaheb-phalke-and-trimbak-little-remains-of-the-legend-in-his-native-village",
+      "Clue 5: https://maharashtratourism.gov.in/districts/nashik/"
+    ]
+  },
+  // Day 25
+  {
+    answer: "Kurukshetra, Haryana",
+    clues: [
+      "A tomb here, with a school beside it, is one of its state's finest medieval monuments.",
+      "Migratory birds visit a huge holy water tank here in winter.",
+      "Lakhs of pilgrims gather here whenever there is a solar eclipse.",
+      "A banyan tree here is linked to the place where Krishna taught the Gita.",
+      "The great war of the Mahabharata is said to have been fought here."
+    ],
+    fact: "The Mahabharata's war at Kurukshetra is said to have lasted 18 days.",
+    sources: [
+      "All clues and fact: https://www.outlookindia.com/traveller/ot-getaway-guides/kurukshetra-myths-come-alive/",
+      "Clue 5: https://haryanatourism.gov.in/destinations/kurukshetra/"
+    ]
+  },
+  // Day 26
+  {
+    answer: "Kohima, Nagaland",
+    hiddenGem: true,
+    clues: [
+      "A village of former hunters here banned hunting and became India's first green village.",
+      "Trekkers come here in July to see a valley full of wild flowers and a rare lily.",
+      "Soldiers fought across a tennis court here in the Second World War.",
+      "Its war cemetery has the famous words, \"For your tomorrow, we gave our today.\"",
+      "The Hornbill Festival is held near this state capital every December."
+    ],
+    fact: "In 1998, Khonoma village in Kohima set aside about 20 square kilometres to protect wildlife.",
+    sources: [
+      "Clue 1 and fact: https://www.incredibleindia.gov.in/en/nagaland/kohima/khonoma-village",
+      "Clue 2: https://www.incredibleindia.gov.in/en/nagaland/kohima/dzukou-valley",
+      "Clue 3: https://www.forcesnews.com/feature/kohima-stalingrad-east-how-close-combat-over-tennis-court-helped-turn-war-japan",
+      "Clue 4: https://www.incredibleindia.gov.in/en/nagaland/kohima/kohima-war-cemetery",
+      "Clue 5: https://www.timeout.com/india/news/everything-you-need-to-know-about-hornbill-festival-2026-at-kisama-in-nagaland-091626"
+    ]
+  },
+  // Day 27
+  {
+    answer: "Kanniyakumari, Tamil Nadu",
+    clues: [
+      "Most of the cloves grown in India come from this district.",
+      "A tall aqueduct here carries water across a valley.",
+      "A wooden palace here is looked after by the neighbouring state.",
+      "A memorial to Swami Vivekananda stands on a rock in the sea here.",
+      "It is the southern tip of India's mainland, where three seas meet."
+    ],
+    fact: "Padmanabhapuram Palace is in Tamil Nadu, but Kerala looks after it because its kings ruled from there.",
+    sources: [
+      "Clue 1: https://www.dtnext.in/news/tamilnadu/clove-production-in-tamil-nadu-plummets-price-rises-to-rs-1000-per-kg",
+      "Clue 2: https://tamilnadutourism.tn.gov.in/destinations/mathoor-aqueduct",
+      "Clue 3 and fact: https://www.incredibleindia.gov.in/en/tamil-nadu/kanniyakumari/padmanabhapuram-palace",
+      "Clue 4: https://incredibleindia.gov.in/en/tamil-nadu/kanniyakumari/vivekananda-rock-memorial",
+      "Clue 5: https://tamilnadutourism.tn.gov.in/destinations/kanyakumari"
+    ]
+  },
+  // Day 28
+  {
+    answer: "Ranchi, Jharkhand",
+    clues: [
+      "A research institute for lac, a natural resin, opened here in 1924.",
+      "A king built a smaller copy of Puri's Jagannath Temple here in 1691.",
+      "It is often called the City of Waterfalls.",
+      "The tribal leader Birsa Munda died in a jail here in 1900.",
+      "It is M. S. Dhoni's home city."
+    ],
+    fact: "Hundru Falls, about 45 km from Ranchi, drops 320 feet.",
+    sources: [
+      "Clue 1: https://icar.org.in/en/indian-institute-natural-resins-and-gums-now-national-institute-secondary-agriculture-1",
+      "Clues 2 and 5, and fact: https://www.espncricinfo.com/travel/content/story/1081373.html",
+      "Clue 3: https://www.incredibleindia.gov.in/en/jharkhand/ranchi",
+      "Clue 4: https://artsandculture.google.com/story/UQVhZzqqB3VCPA"
+    ]
+  },
+  // Day 29
+  {
+    answer: "Port Blair, Andaman and Nicobar Islands",
+    clues: [
+      "One of Asia's oldest saw mills opened here in 1883.",
+      "Japan occupied this place in 1942, during the Second World War.",
+      "Netaji Subhas Chandra Bose raised the Indian flag here in December 1943.",
+      "The government announced a new name for this city in 2024.",
+      "Freedom fighters were locked up here in the Cellular Jail."
+    ],
+    fact: "Port Blair was renamed Sri Vijaya Puram in 2024. It is the main city of South Andamans district.",
+    sources: [
+      "Clue 1: https://www.gktoday.in/chatham-saw-mill",
+      "Clues 1, 2 and 5: https://www.incredibleindia.gov.in/en/andaman-and-nicobar-islands/sri-vijaya-puram",
+      "Clue 3: https://utsav.gov.in/view-event/commemoration-of-first-flag-hoisting-by-netaji-1",
+      "Clues 3, 4 and 5, and fact: https://pib.gov.in/PressReleasePage.aspx?PRID=2054647"
+    ]
+  },
+  // Day 30
+  {
+    answer: "Varanasi, Uttar Pradesh",
+    clues: [
+      "Craftspeople here decorate jewellery with bright pink enamel.",
+      "One of Asia's largest residential universities opened here in 1916.",
+      "The Buddha gave his first sermon near here.",
+      "It is famous for silk brocade saris.",
+      "It is one of the world's oldest living cities, with a long line of ghats on the Ganga."
+    ],
+    fact: "Varanasi's ghats stretch for about 4 km along the river.",
+    sources: [
+      "Clue 1: https://www.incredibleindia.gov.in/en/uttar-pradesh/varanasi/banaras-gulabi-meenakari-craft",
+      "Clue 2: https://www.incredibleindia.gov.in/en/uttar-pradesh/varanasi/banaras-hindu-university",
+      "Clues 3, 4 and 5, and fact: https://nri.up.gov.in/article/en/varanasi2"
+    ]
   }
 ];
 
 // ---------- Pick today's puzzle ----------
-// Puzzle 1 appears on this date. Change it to your launch date later.
-const firstDay = "2026-12-26";
+// Puzzle 1 appears on this date. To move the start, change only this line.
+// Before this date, the game shows puzzle 1 as a preview that saves and counts nothing.
+const firstDay = "2027-01-04";
 
 const oneDay = 24 * 60 * 60 * 1000;
 
 function getDayNumber() {
-  // FOR TESTING ONLY: adding ?day=2 to the address shows day 2.
+  // FOR TESTING ONLY: adding ?day=2 to the address shows day 2, and the calendar
+  // then opens days 1 and 2. So ?day=30 opens all 30 puzzles.
   // Delete the next two lines before launch, or players can peek ahead.
   const testDay = Number(new URLSearchParams(location.search).get("day"));
   if (testDay >= 1) return Math.floor(testDay);
@@ -840,8 +1276,9 @@ let gameOver = false;
 const get = (id) => document.getElementById(id);
 
 // The state is added to this clue automatically, so players from
-// anywhere in India get a fair chance. Change the number to move it.
-const stateClue = 4;
+// anywhere in India get a fair chance. Hidden gems show it one clue earlier.
+// Change the numbers to move it.
+const stateClue = () => (puzzle.hiddenGem ? 3 : 4);
 
 // ---------- Show the clues ----------
 function showClues() {
@@ -864,7 +1301,7 @@ function showClues() {
     if (!gameOver && wrongGuesses.length > 0 && index === unlocked - 1) row.className = "new";
     text.className = "text";
     text.textContent = clue;
-    if (index + 1 === stateClue) {
+    if (index + 1 === stateClue()) {
       const state = puzzle.answer.split(", ")[1];
       text.textContent = "State: " + state + ". " + clue;
     }
@@ -891,8 +1328,14 @@ const directions = [
   "south \u2193", "south-west \u2199", "west \u2190", "north-west \u2196"
 ];
 
+// Two districts now go by their main city's name. Guesses saved earlier may use the old names.
+const renamed = {
+  "East Khasi Hills, Meghalaya": "Shillong, Meghalaya",
+  "South Andamans, Andaman and Nicobar Islands": "Port Blair, Andaman and Nicobar Islands"
+};
+
 function placeOf(fullName) {
-  const [name, state] = fullName.split(", ");
+  const [name, state] = (renamed[fullName] || fullName).split(", ");
   return districtsByState[state][name];
 }
 
@@ -940,6 +1383,35 @@ function matchRank(fullName, typed) {
   return 0;
 }
 
+// ---------- Forgive small typing mistakes ----------
+// Counts how many letters must be added, removed or changed to turn one word into the other
+function countMistakes(first, second) {
+  let row = Array.from({ length: second.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= first.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= second.length; j++) {
+      const change = row[j - 1] + (first[i - 1] === second[j - 1] ? 0 : 1);
+      next.push(Math.min(change, row[j] + 1, next[j - 1] + 1));
+    }
+    row = next;
+  }
+  return row[second.length];
+}
+
+// The closest districts to a misspelt name, such as Varanasi for "varansi"
+function closestDistricts(typed) {
+  if (typed.length < 4) return [];
+  const allowed = typed.length < 6 ? 1 : 2;
+  const scored = districts.map((fullName) => {
+    const words = [...fullName.split(", "), ...(otherNames[fullName] || [])].map((n) => n.toLowerCase());
+    // Compare with the whole name, and with its start in case the player is still typing
+    const mistakes = words.flatMap((n) => [countMistakes(typed, n), countMistakes(typed, n.slice(0, typed.length))]);
+    return { name: fullName, mistakes: Math.min(...mistakes) };
+  });
+  const best = Math.min(...scored.map((match) => match.mistakes));
+  return best > allowed ? [] : scored.filter((match) => match.mistakes === best);
+}
+
 // ---------- The district menu ----------
 // The district the player has picked but not guessed yet
 let chosen = "";
@@ -983,13 +1455,17 @@ function showMatches() {
   }
 
   // Best matches first: the name itself, then other names, then the state
-  const found = districts
+  let found = districts
     .map((name) => ({ name: name, rank: matchRank(name, typed) }))
     .filter((match) => match.rank > 0)
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-  get("pickerNote").textContent = found.length === 0
-    ? "No district found. Check the spelling."
-    : found.length + (found.length === 1 ? " district" : " districts");
+  get("pickerNote").textContent = found.length + (found.length === 1 ? " district" : " districts");
+  if (found.length === 0) {
+    found = closestDistricts(typed);
+    get("pickerNote").textContent = found.length === 0
+      ? "No district found. Check the spelling."
+      : "No exact match. Did you mean:";
+  }
 
   found.forEach(({ name }) => {
     const [district, state] = name.split(", ");
@@ -1081,8 +1557,9 @@ function endGame(won, restoring = false) {
   get("message").textContent = "";
 
   get("endingTitle").textContent = puzzle.answer;
+  const praise = puzzle.hiddenGem ? "\u{1F48E} You found a Hidden gem! " : "Correct! ";
   get("endingScore").textContent = won
-    ? "Correct! You solved it in " + (wrongGuesses.length + 1) + " of " + puzzle.clues.length + "."
+    ? praise + "You solved it in " + (wrongGuesses.length + 1) + " of " + puzzle.clues.length + "."
     : "Out of guesses. This was the answer.";
   get("endingFact").textContent = puzzle.fact;
 
@@ -1124,13 +1601,13 @@ function dropPetals() {
 let resultText = "";
 
 // Makes a message with no spoilers, such as:
-// DistrictDaily #5 (Hidden gem)
+// DistrictDaily #5 (gem) Hidden gem
 // (red red red green squares) 4/5
 function makeResultText(won) {
   const squares = "\u{1F7E5}".repeat(wrongGuesses.length) + (won ? "\u{1F7E9}" : "");
   const score = won ? wrongGuesses.length + 1 : "X";
   const lines = [
-    "DistrictDaily #" + dayNumber + (puzzle.hiddenGem ? " (Hidden gem)" : "") + (isPast() ? " (past puzzle)" : ""),
+    "DistrictDaily #" + dayNumber + (puzzle.hiddenGem ? (won ? " \u{1F48E}" : "") + " Hidden gem" : "") + (isPast() ? " (past puzzle)" : ""),
     squares + " " + score + "/" + puzzle.clues.length,
     won ? "Can you beat me?" : "Can you do better?"
   ];
@@ -1170,13 +1647,16 @@ function readSaved(key) {
 }
 
 // ---------- Remember games ----------
-// Testing with ?day= never saves anything, so it can't change a real streak.
-const testing = new URLSearchParams(location.search).has("day");
-
 // Counts days in India, so "yesterday" is always today minus 1
 const today = Math.round(
   new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })) / 86400000
 );
+
+// Testing with ?day= never saves or counts anything, so it can't change a real
+// streak. Playing before the first day works the same way.
+const usingDayLink = new URLSearchParams(location.search).has("day");
+const beforeStart = !usingDayLink && today < Math.round(new Date(firstDay) / oneDay);
+const testing = usingDayLink || beforeStart;
 
 // Every game is remembered by its date, so the calendar can show it.
 // While testing, games are remembered only until the page is closed.
@@ -1228,6 +1708,7 @@ function showStreakBadge() {
 
 function streakMessage() {
   if (isPast()) return "Past puzzles don't change your streak.";
+  if (beforeStart) return "This is a preview. The game starts on " + niceDate(firstDay) + ".";
   if (testing) return "Test mode: streaks are not counted.";
   const days = readStreak().days;
   const start = days >= 2 ? days + "-day streak! " : days === 1 ? "Your streak starts today. " : "";
@@ -1246,7 +1727,7 @@ function askForState() {
 
 function finishStateQuestion(answer) {
   if (answer !== "skipped") sendEvent("from " + answer);
-  saveOnPhone("homeState", answer);
+  if (!testing) saveOnPhone("homeState", answer);
   get("stateQuestion").hidden = true;
   get("stateThanks").textContent = answer === "skipped" ? "" : "Thanks! See you tomorrow.";
 }
@@ -1332,6 +1813,7 @@ window.addEventListener("pagehide", () => {
 
 // Sends an event only once a day for each player
 function sendOnceToday(name) {
+  if (testing) return;
   let sent = readSaved("sentToday");
   if (!sent || sent.date !== today) sent = { date: today, names: [] };
   if (sent.names.includes(name)) return;
@@ -1620,6 +2102,15 @@ get("calendarButton").addEventListener("click", () => {
   month = dateOf(dayNumber).slice(0, 7);
   showCalendar();
   get("calendar").showModal();
+});
+
+// ---------- A new day ----------
+// Phones keep old tabs open for days. When the player comes back to one after
+// midnight in India, load the page again so that they see the new puzzle.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || usingDayLink) return;
+  const dateNow = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  if (Math.round(new Date(dateNow) / oneDay) !== today) location.reload();
 });
 
 // ---------- Start ----------
